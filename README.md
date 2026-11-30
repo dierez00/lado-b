@@ -20,7 +20,7 @@ YOUR FREQUENCY ranks movies by each member's tastes and explains why.
 Needs Docker, Node 22 (`nvm use`), curl and, for the phone, `adb` and Flutter.
 
 ```sh
-scripts/dev-up.sh          # MySQL 8.4 in Docker, migrations, seeds, demo accounts, API on 127.0.0.1:3333
+scripts/dev-up.sh          # MySQL 8.4 in Docker, migrations, seeds, catalog, demo accounts, API on 127.0.0.1:3333
 scripts/android-run.sh     # USB phone: adb reverse tcp:3333, then flutter run
 scripts/dev-down.sh        # stop the API and MySQL (add --reset to delete the local database)
 ```
@@ -34,6 +34,15 @@ plugin is not installed. `android-run.sh --device SERIAL` picks one of several
 phones. With little storage on the phone, `android-run.sh --apk` builds an
 arm64-only debug APK (`flutter build apk --debug --target-platform android-arm64
 --split-per-abi`) and installs it with `adb install -r` instead of `flutter run`.
+
+The catalog comes from TMDB when `TMDB_TOKEN` is set in `backend/.env` (a Read
+Access Token; optional `TMDB_REGION`, default `MX`, and `TMDB_LANGUAGE`, default
+`en-US`). Without a token, `dev-up.sh` loads clearly labelled SAMPLE data
+(hand-written, TMDB-shaped fixtures; placeholder trailers, no posters) with
+`node ace catalog:sync --fixtures`, then `node ace showtimes:generate` schedules
+simulated showtimes. Run `node ace catalog:sync [--pages N]` and
+`node ace showtimes:generate [--days N]` yourself to refresh. This product uses
+the TMDB API but is not endorsed or certified by TMDB.
 
 Two fictional demo accounts are created for local use only, by
 `node ace dev:demo-accounts` (it refuses to run in production). The password
@@ -76,6 +85,8 @@ cd backend
 npm ci
 node ace migration:run
 node ace db:seed
+node ace catalog:sync --fixtures   # or set TMDB_TOKEN and omit --fixtures
+node ace showtimes:generate
 npm run dev
 ```
 
@@ -93,7 +104,7 @@ dart run tool/check_discovery.dart http://127.0.0.1:3333
 flutter run
 ```
 
-The fictional catalog, event, cinema, and radio seeds need no network credentials.
+The event, cinema and radio seeds need no network credentials; films need `catalog:sync` (a TMDB token, or `--fixtures` sample data).
 The smoke checks use disposable accounts and revoke their sessions; the cinema
 check leaves one simulated booking. Run them only against a local test database.
 For the admin forms, register an account, then use

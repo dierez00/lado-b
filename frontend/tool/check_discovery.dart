@@ -33,36 +33,26 @@ Future<void> main(List<String> args) async {
   try {
     final stations = await discovery.stations();
     check(stations.length == 3, 'Expected three scripted stations.');
-    final clips = <String>{};
-    var hasFallback = false;
     for (final station in stations) {
       final program = await discovery.program(station.id);
-      final introduction = program.first;
-      final key = introduction.assetKey;
+      check(program.isNotEmpty, 'No program in ${station.name}.');
+      // Segments name a real film of the station genre (needs a catalog sync)
+      // and carry transcripts only: no score credits, no bundled audio.
+      for (final item in program) {
+        check(
+          item.transcript.isNotEmpty && !item.transcript.contains('{film}'),
+          'Unresolved transcript in ${station.name}.',
+        );
+        check(item.soundtrack == null, 'Unexpected score credit.');
+      }
       check(
-        key != null && introduction.transcript.isNotEmpty,
-        'No original introduction in ${station.name}.',
-      );
-      clips.add(key!);
-      hasFallback |= program.any(
-        (item) =>
-            item.assetKey == null &&
-            item.transcript.isNotEmpty &&
-            item.movie != null,
-      );
-      final scores = await discovery.soundtracks(introduction.movie!.id);
-      check(
-        scores.any((score) => score.title == introduction.soundtrack?.title),
-        'Station score is missing on the common movie detail endpoint.',
+        program.any((item) => item.movie != null),
+        'No real film is featured in ${station.name}; run catalog:sync.',
       );
     }
-    check(
-      clips.length == 3 && hasFallback,
-      'Expected three clips and a usable transcript-only segment.',
-    );
 
     final sciFi = stations.singleWhere(
-      (station) => station.genre.name == 'Science fiction',
+      (station) => station.genre.name == 'Science Fiction',
     );
     final drama = stations.singleWhere(
       (station) => station.genre.name == 'Drama',
@@ -108,10 +98,10 @@ Future<void> main(List<String> args) async {
     );
     check(
       sciencePicks.items.every(
-            (item) => item.reason?.contains('Science fiction') == true,
+            (item) => item.reason?.contains(sciFi.genre.name) == true,
           ) &&
           dramaPicks.items.every(
-            (item) => item.reason?.contains('Drama') == true,
+            (item) => item.reason?.contains(drama.genre.name) == true,
           ),
       'Explanation does not match profile signals.',
     );
@@ -134,7 +124,7 @@ Future<void> main(List<String> args) async {
       if (error.statusCode != 401) rethrow;
     }
     stdout.writeln(
-      'Mobile repositories confirmed three station programs, soundtrack and transcript fallback, and two distinct recommendation profiles.',
+      'Mobile repositories confirmed three station programs featuring real films, transcript-only segments, and two distinct recommendation profiles.',
     );
   } on Object catch (error) {
     stderr.writeln(

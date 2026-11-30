@@ -67,6 +67,9 @@ erDiagram
     string trailer_url
     decimal catalog_rating
     decimal popularity
+    enum listing "now_playing, upcoming, or null"
+    datetime synced_at
+    datetime retired_at
   }
   movie_genres {
     int movie_id PK, FK
@@ -175,6 +178,7 @@ erDiagram
     string asset_key
     int movie_id FK
     int soundtrack_id FK
+    boolean feature_by_genre
   }
 ```
 
@@ -188,6 +192,7 @@ erDiagram
 | `1760000003000_create_engagement` | `favorites`, `reviews`, `events`, `notifications`, `notification_reads` |
 | `1760000004000_create_cinema` | `cinemas`, `rooms`, `seats`, `showtimes`, `reservations`, `reservation_seats` |
 | `1760000005000_create_radio` | `radio_stations`, `soundtracks`, `movie_soundtracks`, `radio_segments` |
+| `1760000007000_add_real_catalog` | `movies.listing`, `movies.synced_at`, `movies.retired_at`, `radio_segments.feature_by_genre`; adds the 19 TMDB genres, adopting older local rows by name |
 
 ## Integrity rules worth knowing
 

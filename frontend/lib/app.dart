@@ -470,7 +470,7 @@ class _Credits extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             const Text(
-              'The local demonstration catalog contains fictional movies.',
+              'Film titles, synopses, genres, posters and trailer links come from TMDB. Cinemas, showtimes, events and seat availability are simulated for demonstration.',
             ),
             if (discovery case final repository?) ...[
               const SizedBox(height: 16),

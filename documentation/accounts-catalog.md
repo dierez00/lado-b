@@ -4,9 +4,18 @@ Guests can search the archive, browse upcoming releases and open film details.
 Members can create accounts, sign in and out, and save their own display name
 and preferred genres. Now Showing includes released films with a future published local screening.
 
-Run the catalog seed in the [project setup](../README.md) to explore the app
-without a TMDB token. The data and titles are fictional. The app labels missing
-posters, trailers, classifications, and dates rather than inventing them.
+Films come from `node ace catalog:sync` (TMDB now-playing and upcoming lists for
+`TMDB_REGION`, default `MX`, in `TMDB_LANGUAGE`, default `en-US`; idempotent
+upserts by `tmdb_id`; official YouTube Trailer, then Teaser). Without a TMDB token,
+`node ace catalog:sync --fixtures` loads clearly labelled SAMPLE data (see the
+[project setup](../README.md)). The old fictional films are retired by the sync:
+their unbooked showtimes, favorites, reviews and fictional score notes are
+removed, and a film that has a booked showtime is kept but hidden (`retired_at`)
+so no reservation is ever deleted. TMDB genres map to local genres by TMDB id, else
+by name ("Science fiction" became "Science Fiction", keeping its id and the
+members' preferences). The app labels missing posters, trailers, classifications,
+and dates rather than inventing them. This product uses the TMDB API but is not
+endorsed or certified by TMDB.
 
 ## API contract
 

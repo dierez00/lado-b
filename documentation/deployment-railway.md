@@ -34,7 +34,9 @@ signed release APK that talks to the public HTTPS domain.
 | `DB_USER` | `${{MySQL.MYSQLUSER}}` | |
 | `DB_PASSWORD` | `${{MySQL.MYSQLPASSWORD}}` | |
 | `DB_DATABASE` | `${{MySQL.MYSQLDATABASE}}` | |
-| `TMDB_TOKEN` | optional | Only for the explicit TMDB import command. |
+| `TMDB_TOKEN` | required for the real catalog | TMDB API **Read Access Token** (Bearer, from your TMDB account settings, API). Set it as a Railway variable only; never commit it. |
+| `TMDB_REGION` | optional, default `MX` | ISO 3166-1 region for release dates and the now-playing and upcoming lists. |
+| `TMDB_LANGUAGE` | optional, default `en-US` | Language of titles and synopses (the app UI is English). |
 
 `DB_*` is the app's contract. If you set none of them, the API falls back to the
 `MYSQL*` variables, but only in production and only if the service can see them
@@ -53,16 +55,51 @@ sending that header. Leave the default unless Railway documents more hops.
 
 1. Under **Settings → Networking**, choose **Generate Domain**. Note the
    `https://<name>.up.railway.app` origin.
-2. Add `RUN_SEED=true`, then deploy. On start the container runs
-   `node ace migration:run --force`, then `node ace db:seed` (catalog, events,
-   radio stations, streams and screenings; idempotent, no accounts), then serves.
-3. After the first successful deploy, **delete `RUN_SEED`**. Migrations still run
-   on every deploy; seeds run again only if you set the variable again.
+2. Add `RUN_SEED=true` and `RUN_CATALOG_SYNC=true`, then deploy. On start the
+   container runs `node ace migration:run --force`, then `node ace db:seed`
+   (retires the old fictional films, simulated events, radio stations and
+   streams, venues; idempotent, no accounts), then `node ace catalog:sync` and
+   `node ace showtimes:generate --days 7`, then serves. The sync is capped at 80 s
+   and a TMDB outage or a wrong token is only logged: the API still starts.
+3. After the first successful deploy, **delete `RUN_SEED` and `RUN_CATALOG_SYNC`**.
+   Migrations still run on every deploy; seeds and the sync run again only if you
+   set the variables again (the cron service below keeps the catalog fresh).
 4. Verify: `curl https://<name>.up.railway.app/health` returns
-   `{"data":{"status":"ready"}}`, and `/radio/stations` lists three stations.
+   `{"data":{"status":"ready"}}`, `/radio/stations` lists three stations, and
+   `/movies/upcoming` and `/showtimes` return real TMDB films. The deploy log
+   shows `Catalog sync (TMDB, region MX): ...` and `Simulated showtimes: ...`.
 5. Create the first administrator by registering in the app, then running
    `node ace admin:promote <registered email>` against production from the
    service's shell (`railway ssh`, or the dashboard) or `railway run`.
+
+## 3b. Keep the catalog fresh with a Railway Cron service
+
+The catalog and the simulated programme roll forward, so schedule a second
+service that runs and exits:
+
+1. In the same project choose **New → GitHub Repo** (the same repository) and set
+   the **Root Directory** to `backend`, exactly like the API service.
+2. Under **Settings → Config-as-code**, set the config file path to
+   `/backend/railway.cron.json`. This is required: `railway.json` would make the
+   cron service use the API's start command and healthcheck. The file sets the
+   start command `node ace catalog:sync && node ace showtimes:generate --days 7`,
+   the schedule `0 9 * * *` (daily, **UTC**, 03:00 in Monterrey), and no restarts.
+3. Give it the same variables as the API service, using references to the API
+   service for the values (for example `${{lado-b-api.TMDB_TOKEN}}`) and the
+   database references of section 2: `APP_KEY`, `DB_*`, `TMDB_TOKEN`, and
+   optionally `TMDB_REGION` and `TMDB_LANGUAGE`. Do **not** set `RUN_SEED` or
+   `RUN_CATALOG_SYNC` there.
+4. Run it once from the service's **Deployments** menu and check the log for
+   `Catalog sync (TMDB, ...)` and `Simulated showtimes: ...`. A run exits non-zero
+   when TMDB cannot be reached or no film is imported; a few skipped films only warn.
+
+What a run does: refreshes now-playing and upcoming films, genres, posters and
+trailers; unlists films that left TMDB's lists; extends the simulated showtimes
+seven days ahead; and rolls the simulated events forward. It never alters a
+showtime that has a reservation. Reservations are never deleted.
+
+Attribution: the app's Credits screen shows the TMDB logo and the required
+notice. TMDB's terms apply to the token: keep it private.
 
 ## 4. Release APK
 

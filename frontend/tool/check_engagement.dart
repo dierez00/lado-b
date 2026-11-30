@@ -46,13 +46,11 @@ Future<void> main(List<String> args) async {
       'The seeded cinema program is incomplete.',
     );
     final event = await engagement.event(eventList.items.first.id);
-    final archive = await catalog.shelf(
-      CatalogShelf.archive,
-      title: 'Signal at Midnight',
-    );
-    final movie = archive.movies.singleWhere(
-      (film) => film.title == 'Signal at Midnight',
-    );
+    final archive = await catalog.shelf(CatalogShelf.archive);
+    if (archive.movies.isEmpty) {
+      throw StateError('The catalog is empty; run catalog:sync.');
+    }
+    final movie = archive.movies.first;
 
     final owner = await accounts.register(
       authorName,

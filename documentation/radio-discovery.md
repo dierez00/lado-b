@@ -23,8 +23,13 @@ candidate PLUS; instructor assignment is still unconfirmed.
    candidates to the active station's genre. A film can be recommended without
    a soundtrack note or playable clip.
 
-The radio seed depends on the preceding catalog seed for its films and genres.
-Re-seeding reuses station, segment, and soundtrack identities instead of
+Segments carry no film of their own. Those flagged `feature_by_genre` name
+`{film}` in the transcript, and the program endpoint fills it with the station
+genre's best now-playing films in popularity order (any released film of that
+genre, or "the film of the week", when none is playing). Real films carry no
+score credits, so `soundtrack` is `null` and `/movies/:id/soundtracks` is empty
+for them; the bundled intro clips described the old fictional films and are no
+longer referenced. Re-seeding reuses station and segment identities instead of
 appending duplicate rows. It requires no TMDB key or streaming service.
 
 ## API contract

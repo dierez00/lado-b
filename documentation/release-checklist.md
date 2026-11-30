@@ -9,10 +9,10 @@ still unobserved.
 
 | Item | Status | Owner action |
 | --- | --- | --- |
-| Android device or emulator regression | PASS with one partial — 28 of 29 flows PASS on a physical phone; flow 10 (opening a trailer link) needs TMDB data | Re-run flow 10 after a live TMDB import |
+| Android device or emulator regression | PASS with one partial — 28 of 29 flows PASS on a physical phone; flow 10 (opening a trailer link) is now testable once the catalog comes from a real `catalog:sync` | Re-run flow 10 (and the 29 flows, LB-07.4) against the synced catalog |
 | iOS device or simulator regression | PENDING | Run section B (needs Xcode) |
 | Hosted GitHub Actions CI | PASS — run 46372491041 on `main` (`758a29b`), success in 1m34s | Keep green on later pushes |
-| Live TMDB import | PENDING | Needs an authorized token in `backend/.env` only |
+| Live TMDB catalog sync | PENDING | Set `TMDB_TOKEN` in `backend/.env` only (or as a Railway variable), run `node ace catalog:sync && node ace showtimes:generate`, and record the summary line |
 | Instructor confirmation of the PLUS (YOUR FREQUENCY) | PENDING | Ask before claiming it for grading |
 | Individual team contributions and formal submission | PENDING | Per the brief, section 8 and 12 |
 
@@ -51,7 +51,7 @@ Mark each cell PASS, FAIL (note the defect) or N/A.
 | 7 | Movies: Now Showing, Upcoming, Archive | Lists load; empty and error states readable | PASS — all three shelves load (Archive 5, Upcoming 2, Now Showing 3) | |
 | 8 | Search by title, year, genre, sort | Results match filters | PASS — title "Orbit", year 2026, genre Drama; Drama results match the API | |
 | 9 | Movie detail | Synopsis, classification, countdown on upcoming films | PASS — release date, classification B, runtime, "18 days until release" | |
-| 10 | Trailer link | Opens in YouTube or browser; unavailable case shows message | PARTIAL — "No official trailer is available." shown; no seeded film has a trailer, so opening a link needs TMDB data | |
+| 10 | Trailer link | Opens in YouTube or browser; unavailable case shows message | PARTIAL — "No official trailer is available." shown on the old fictional seed. Now testable: after a live `catalog:sync`, open a film with a trailer and confirm YouTube opens; sample-data trailer keys are placeholders and will not play | |
 | 11 | Guest favorite | Asks to sign in, then saves | PASS — guest tap asked to sign in; favorite saved after sign-in | |
 | 12 | Favorite and unfavorite | Toggle works with no error snackbar; list updates | PASS — on/off/on with no error snackbar; Favorites list updated | |
 | 13 | Review | One per film; rating 1 to 5; appears publicly | PASS — 4/5 review public; second attempt: "You already reviewed this movie." | |

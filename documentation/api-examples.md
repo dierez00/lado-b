@@ -1,6 +1,6 @@
 # API examples
 
-Base URL for local runs: `http://127.0.0.1:3333`. All data below is fictional.
+Base URL for local runs: `http://127.0.0.1:3333`. Accounts and bookings below are fictional; films come from TMDB (see the note at the end).
 Successful responses use `{"data": ...}` (lists add `meta`); errors use
 `{"error": {"code", "message"}}`. Contracts live in the per-feature pages.
 
@@ -84,6 +84,11 @@ curl -X POST http://127.0.0.1:3333/admin/events \
   -d '{"title":"Demo Marathon","description":"Fictional all-night program.","type":"marathon","venue":"Demo Hall","startsAt":"2030-02-25T19:00:00-06:00"}'
 ```
 
-Movie, genre, showtime and seat IDs depend on your seeded database; read them
-from the list endpoints first. The `example.test` addresses are reserved and
+Movie, genre, showtime and seat IDs depend on your database; read them
+from the list endpoints first. Movies, genres, posters and trailers come from
+`node ace catalog:sync` (TMDB, or bundled SAMPLE data with `--fixtures`), and
+simulated showtimes from `node ace showtimes:generate --days 7`. A film's
+`source` is `tmdb`; genre IDs are local, with the TMDB id kept in `genres.tmdb_id`.
+The `/radio/stations/:id/program` transcripts name a real film of the station
+genre and carry no score credits (`soundtrack` is `null`). The `example.test` addresses are reserved and
 never deliver mail.

@@ -337,9 +337,13 @@ class _MovieCard extends StatelessWidget {
   }
 }
 
+/// Poster with a placeholder while it loads and when it is missing or fails.
+/// In a list the title sits next to it, so it is hidden from screen readers;
+/// on the details page ([labelled]) it is announced as an image.
 class _Poster extends StatelessWidget {
-  const _Poster({required this.movie});
+  const _Poster({required this.movie, this.labelled = false});
   final Movie movie;
+  final bool labelled;
 
   @override
   Widget build(BuildContext context) {
@@ -353,13 +357,22 @@ class _Poster extends StatelessWidget {
       ),
     );
     final url = movie.posterUrl;
-    if (url == null) return ExcludeSemantics(child: fallback);
-    return ExcludeSemantics(
-      child: Image.network(
-        url,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => fallback,
-      ),
+    final Widget image = url == null
+        ? fallback
+        : Image.network(
+            url,
+            fit: BoxFit.cover,
+            loadingBuilder: (_, child, progress) =>
+                progress == null ? child : fallback,
+            errorBuilder: (_, _, _) => fallback,
+          );
+    if (!labelled) return ExcludeSemantics(child: image);
+    return Semantics(
+      image: true,
+      label: url == null
+          ? 'No poster available for ${movie.title}'
+          : 'Poster of ${movie.title}',
+      child: ExcludeSemantics(child: image),
     );
   }
 }
@@ -464,7 +477,7 @@ class _MovieDetailState extends State<MovieDetail> {
                         child: SizedBox(
                           width: 112,
                           height: 168,
-                          child: _Poster(movie: movie),
+                          child: _Poster(movie: movie, labelled: true),
                         ),
                       ),
                     ),

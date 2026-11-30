@@ -1,7 +1,9 @@
 # User manual
 
-LADO B is a demo cinema app. All films, cinemas, events and bookings are
-fictional or simulated. Nothing is charged and no ticket is issued.
+LADO B is a demo cinema app. Films, posters and trailer links are real and come
+from TMDB. Cinemas, showtimes, events and bookings are simulated for
+demonstration. Nothing is charged and no ticket is issued. This product uses the
+TMDB API but is not endorsed or certified by TMDB (see Credits, the "i" icon).
 
 ## Navigation
 

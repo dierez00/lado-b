@@ -92,7 +92,7 @@ class _ShowtimesPageState extends State<ShowtimesPage> {
     title: 'Showtimes',
     children: [
       Text(widget.title, style: Theme.of(context).textTheme.headlineMedium),
-      const Text('Fictional cinema program. Times are local to each venue.'),
+      const Text('Simulated showtimes. Times are local to each venue.'),
       const SizedBox(height: 16),
       FutureBuilder(
         future: _cinemas,

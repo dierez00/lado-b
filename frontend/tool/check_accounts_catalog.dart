@@ -42,14 +42,17 @@ Future<void> main(List<String> args) async {
       throw StateError('Profile persistence failed.');
     }
 
+    // Film titles come from TMDB (or the SAMPLE fixtures), so match by genre.
     final result = await catalog.shelf(
       CatalogShelf.archive,
-      title: 'Signal',
       genreId: mystery.id,
     );
-    final hit = result.movies.singleWhere(
-      (film) => film.title == 'Signal at Midnight',
-    );
+    if (result.movies.isEmpty) {
+      throw StateError(
+        'No Mystery films are in the catalog; run catalog:sync.',
+      );
+    }
+    final hit = result.movies.first;
     final details = await catalog.movie(hit.id);
     final upcoming = await catalog.shelf(CatalogShelf.upcoming);
     if (details.synopsis == null ||
