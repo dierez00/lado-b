@@ -13,6 +13,16 @@ export default class RadioSeeder extends BaseSeeder {
         }).onConflict('slug').merge(['name', 'frequency', 'tagline', 'genre_id'])
         const station = await trx.from('radio_stations').where('slug', fixture.slug).select('id').firstOrFail()
 
+        for (const [index, stream] of fixture.streams.entries()) {
+          for (const url of [stream.streamUrl, stream.homepageUrl]) {
+            if (!url.startsWith('https://')) throw new Error(`Radio stream URLs must use HTTPS: ${url}`)
+          }
+          await trx.knexQuery().table('radio_streams').insert({
+            station_id: station.id, priority: index + 1, provider: stream.provider,
+            stream_url: stream.streamUrl, homepage_url: stream.homepageUrl, active: true,
+          }).onConflict(['station_id', 'priority']).merge(['provider', 'stream_url', 'homepage_url'])
+        }
+
         for (const [index, segment] of fixture.segments.entries()) {
           const movie = await trx.from('movies').where('title', segment.movie).whereNull('tmdb_id')
             .orderBy('id').select('id').firstOrFail()

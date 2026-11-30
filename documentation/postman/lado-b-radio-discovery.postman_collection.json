@@ -5,23 +5,59 @@
   },
   "item": [
     {
-      "name": "List scripted radio stations",
-      "request": { "method": "GET", "url": "{{baseUrl}}/radio/stations" }
+      "name": "List radio stations and their streams",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/radio/stations",
+        "description": "Public. Each station includes `streams`: active third-party HTTPS streams ordered by priority (provider, streamUrl, homepageUrl)."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const stations = pm.response.json().data;",
+              "pm.test('every station lists HTTPS streams in priority order', function () {",
+              "  stations.forEach(function (s) {",
+              "    pm.expect(s.streams.length).to.be.above(0);",
+              "    s.streams.forEach(function (x) { pm.expect(x.streamUrl).to.match(/^https:\\/\\//); });",
+              "  });",
+              "});"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "Read the ordered station program",
-      "request": { "method": "GET", "url": "{{baseUrl}}/radio/stations/{{stationId}}/program" }
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/radio/stations/{{stationId}}/program"
+      }
     },
     {
       "name": "Read film soundtrack notes",
-      "request": { "method": "GET", "url": "{{baseUrl}}/movies/{{movieId}}/soundtracks" }
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/movies/{{movieId}}/soundtracks"
+      }
     },
     {
       "name": "Read my recommendations",
       "request": {
         "method": "GET",
         "url": "{{baseUrl}}/recommendations",
-        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{memberToken}}", "type": "string" }] }
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{memberToken}}",
+              "type": "string"
+            }
+          ]
+        }
       }
     },
     {
@@ -29,14 +65,35 @@
       "request": {
         "method": "GET",
         "url": "{{baseUrl}}/recommendations?stationId={{stationId}}",
-        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{memberToken}}", "type": "string" }] }
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{memberToken}}",
+              "type": "string"
+            }
+          ]
+        }
       }
     }
   ],
   "variable": [
-    { "key": "baseUrl", "value": "http://127.0.0.1:3333" },
-    { "key": "stationId", "value": "" },
-    { "key": "movieId", "value": "" },
-    { "key": "memberToken", "value": "" }
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:3333"
+    },
+    {
+      "key": "stationId",
+      "value": ""
+    },
+    {
+      "key": "movieId",
+      "value": ""
+    },
+    {
+      "key": "memberToken",
+      "value": ""
+    }
   ]
 }

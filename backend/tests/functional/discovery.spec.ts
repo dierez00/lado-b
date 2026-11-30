@@ -148,3 +148,39 @@ test('recommendations use exact scores, shared positive explanations, station th
     await db.from('genres').whereIn('id', [a, b, c]).delete()
   }
 })
+
+test('radio lists active streams by priority and the seeded stations use HTTPS providers', async ({ client, assert }) => {
+  const key = randomUUID()
+  const [genreId] = await db.table('genres').insert({ name: `Streams ${key}` })
+  const [stationId] = await db.table('radio_stations').insert({
+    slug: `streams-${key}`, name: 'Stream Radio', frequency: '101.1', tagline: 'Fictional.', genre_id: genreId,
+  })
+  try {
+    await db.table('radio_streams').multiInsert([
+      { station_id: stationId, provider: 'Backup', stream_url: 'https://b.example.invalid/live', homepage_url: 'https://b.example.invalid/', priority: 2, active: true },
+      { station_id: stationId, provider: 'Primary', stream_url: 'https://a.example.invalid/live', homepage_url: 'https://a.example.invalid/', priority: 1, active: true },
+      { station_id: stationId, provider: 'Retired', stream_url: 'https://c.example.invalid/live', homepage_url: 'https://c.example.invalid/', priority: 3, active: false },
+    ])
+    const stations = await client.get('/radio/stations')
+    const listed = stations.body().data.find((item: { id: number }) => item.id === stationId)
+    assert.deepEqual(listed.streams.map((item: { provider: string }) => item.provider), ['Primary', 'Backup'])
+    assert.deepEqual(listed.streams[0], {
+      provider: 'Primary', streamUrl: 'https://a.example.invalid/live', homepageUrl: 'https://a.example.invalid/',
+    })
+    const program = await client.get(`/radio/stations/${stationId}/program`)
+    assert.lengthOf(program.body().data.station.streams, 2)
+
+    const seeded = stations.body().data.filter((item: { slug: string }) => ['orbital', 'after-dark', 'house-lights'].includes(item.slug))
+    assert.lengthOf(seeded, 3)
+    for (const station of seeded) {
+      assert.isAtLeast(station.streams.length, 2)
+      for (const stream of station.streams) {
+        assert.match(stream.streamUrl, /^https:\/\//)
+        assert.match(stream.homepageUrl, /^https:\/\//)
+      }
+    }
+  } finally {
+    await db.from('radio_stations').where('id', stationId).delete()
+    await db.from('genres').where('id', genreId).delete()
+  }
+})

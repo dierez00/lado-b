@@ -24,10 +24,32 @@ function stationPayload(row: StationRow) {
   }
 }
 
+interface StreamRow {
+  station_id: number
+  provider: string
+  stream_url: string
+  homepage_url: string
+}
+
+/** Active streams per station, best first. Third-party audio: LADO B only links to it. */
+async function streamsByStation(stationIds: number[]) {
+  const grouped = new Map<number, { provider: string; streamUrl: string; homepageUrl: string }[]>()
+  if (stationIds.length === 0) return grouped
+  const rows = await db.from('radio_streams').whereIn('station_id', stationIds).where('active', true)
+    .orderBy('station_id').orderBy('priority').select('station_id', 'provider', 'stream_url', 'homepage_url') as StreamRow[]
+  for (const row of rows) {
+    const list = grouped.get(row.station_id) ?? []
+    list.push({ provider: row.provider, streamUrl: row.stream_url, homepageUrl: row.homepage_url })
+    grouped.set(row.station_id, list)
+  }
+  return grouped
+}
+
 export default class RadioController {
   async stations() {
     const rows = await stationQuery().orderBy('id') as StationRow[]
-    return { data: rows.map(stationPayload) }
+    const streams = await streamsByStation(rows.map((row) => row.id))
+    return { data: rows.map((row) => ({ ...stationPayload(row), streams: streams.get(row.id) ?? [] })) }
   }
 
   async program({ params }: HttpContext) {
@@ -40,8 +62,9 @@ export default class RadioController {
       .select('item.id', 'item.position', 'item.title', 'item.transcript', 'item.asset_key',
         'item.movie_id', 'movie.title as movie_title', 'item.soundtrack_id',
         'score.title as soundtrack_title', 'score.credit as soundtrack_credit')
+    const streams = await streamsByStation([station.id])
     return { data: {
-      station: stationPayload(station),
+      station: { ...stationPayload(station), streams: streams.get(station.id) ?? [] },
       segments: rows.map((item) => ({
         id: item.id, position: item.position, title: item.title, transcript: item.transcript,
         assetKey: item.asset_key,
