@@ -15,6 +15,37 @@ YOUR FREQUENCY ranks movies by each member's tastes and explains why.
 | Flutter | 3.50.1 (`frontend/.fvmrc`) | Mobile app and smoke checks |
 | Android device or emulator; or Xcode and an iOS simulator | Current stable | Running the app. The host-network checks below work without them. |
 
+## Quick start
+
+Needs Docker, Node 22 (`nvm use`), curl and, for the phone, `adb` and Flutter.
+
+```sh
+scripts/dev-up.sh          # MySQL 8.4 in Docker, migrations, seeds, demo accounts, API on 127.0.0.1:3333
+scripts/android-run.sh     # USB phone: adb reverse tcp:3333, then flutter run
+scripts/dev-down.sh        # stop the API and MySQL (add --reset to delete the local database)
+```
+
+`dev-up.sh` is idempotent. It creates `backend/.env` with generated secrets only
+when the file is missing or empty, keeps the data in the `lado-b-dev-mysql-data`
+volume, and writes the API log to `.dev/api.log` (`--foreground` keeps the API in
+the terminal). It uses `docker compose` (`docker-compose.yml`, MySQL bound to
+127.0.0.1 only) and falls back to an equivalent `docker run` when the compose
+plugin is not installed. `android-run.sh --device SERIAL` picks one of several
+phones. With little storage on the phone, `android-run.sh --apk` builds an
+arm64-only debug APK (`flutter build apk --debug --target-platform android-arm64
+--split-per-abi`) and installs it with `adb install -r` instead of `flutter run`.
+
+Two fictional demo accounts are created for local use only, by
+`node ace dev:demo-accounts` (it refuses to run in production). The password
+comes from `DEMO_PASSWORD` in `backend/.env` (default in `backend/.env.example`):
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Member | `demo.member@example.invalid` | `lado-b-demo-2030` |
+| Administrator | `demo.admin@example.invalid` | `lado-b-demo-2030` |
+
+The manual steps below do the same work by hand.
+
 ## Run the app locally
 
 From the repo root, run once on a fresh checkout to generate local credentials
