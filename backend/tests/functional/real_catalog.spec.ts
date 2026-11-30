@@ -7,7 +7,7 @@ import { catalogToday } from '../../app/services/catalog.js'
 import {
   createSampleSource, createTmdbClient, syncCatalog, type TmdbSource,
 } from '../../app/services/catalog_sync.js'
-import { retireFictionalCatalog } from '../../app/services/fictional_catalog.js'
+import { retireFictionalCatalog, retireFictionalIfReplaced } from '../../app/services/fictional_catalog.js'
 import { mapTmdbMovie, pickTrailer } from '../../app/services/tmdb.js'
 import { utcSql } from '../../app/services/cinema.js'
 
@@ -282,5 +282,20 @@ test('ON AIR segments feature real films of the station genre without score cred
     await db.from('radio_stations').where('id', station).delete()
     await db.from('movies').whereIn('id', [top, other, hidden]).delete()
     await db.from('genres').where('id', genre).delete()
+  }
+})
+
+test('seeding never retires the fictional films before a real catalog exists', async ({ assert }) => {
+  const [placeholder] = await db.table('movies').insert({ title: 'Under the Salt Sky', release_date: '2020-01-01' })
+  try {
+    const skipped = await retireFictionalIfReplaced(async () => false)
+    assert.isNull(skipped)
+    assert.isNotNull(await db.from('movies').where('id', placeholder).first())
+
+    const done = await retireFictionalIfReplaced(async () => true)
+    assert.isNotNull(done)
+    assert.isNull(await db.from('movies').where('id', placeholder).first())
+  } finally {
+    await db.from('movies').where('id', placeholder).delete()
   }
 })

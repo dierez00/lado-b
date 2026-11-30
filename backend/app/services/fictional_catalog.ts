@@ -73,3 +73,21 @@ export async function retireFictionalCatalog(): Promise<RetirementSummary> {
     return summary
   })
 }
+
+/** True when at least one visible film came from TMDB. */
+export async function hasRealCatalog(): Promise<boolean> {
+  const row = await db.from('movies').whereNotNull('tmdb_id').whereNull('retired_at').select('id').first()
+  return Boolean(row)
+}
+
+/**
+ * Retires the fictional films only once real films exist, so a seed that runs
+ * before the first successful `catalog:sync` (for example without TMDB_TOKEN)
+ * never leaves the catalog empty. Returns null when it skipped.
+ */
+export async function retireFictionalIfReplaced(
+  hasReal: () => Promise<boolean> = hasRealCatalog,
+): Promise<RetirementSummary | null> {
+  if (!(await hasReal())) return null
+  return retireFictionalCatalog()
+}
