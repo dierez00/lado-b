@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Starts the local LADO B backend: MySQL 8.4 in Docker, migrations, seeds, the
+# catalog (TMDB when TMDB_TOKEN is set in backend/.env, else bundled SAMPLE data), the
 # fictional demo accounts, and the API on 127.0.0.1. Safe to run repeatedly.
 #
 #   scripts/dev-up.sh              start in the background (log: .dev/api.log)
@@ -106,6 +107,13 @@ fi
 say "Running migrations and seeders"
 node ace migration:run
 node ace db:seed
+if [ -n "$(getenv TMDB_TOKEN)" ]; then
+  say "Syncing the real catalog from TMDB (TMDB_TOKEN is set in $env_file)"
+  node ace catalog:sync || say "TMDB sync failed; continuing with the catalog already in the database."
+else
+  say "No TMDB_TOKEN: loading the bundled SAMPLE catalog (not live TMDB data)"
+  node ace catalog:sync --fixtures
+fi
 say "Ensuring the fictional demo accounts"
 node ace dev:demo-accounts
 cd "$root"

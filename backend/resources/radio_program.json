@@ -3,7 +3,7 @@
     "slug": "orbital",
     "name": "Orbital Signal",
     "frequency": "88.7",
-    "genre": "Science fiction",
+    "genre": "Science Fiction",
     "tagline": "Cinema from the edge of the signal.",
     "streams": [
       {
@@ -20,25 +20,15 @@
     "segments": [
       {
         "title": "Signal acquired",
-        "transcript": "This is Orbital Signal. Somewhere beyond the runway lights, a relay is still transmitting. Start with Signal at Midnight and follow the sound into the city.",
-        "assetKey": "orbital-intro",
-        "movie": "Signal at Midnight",
-        "soundtrack": {
-          "slug": "the-last-carrier",
-          "title": "The Last Carrier",
-          "credit": "Fictional score credit: Glass Relay"
-        }
+        "transcript": "This is Orbital Signal. Somewhere beyond the runway lights, a relay is still transmitting. Start with {film} and follow the sound into the city.",
+        "assetKey": null,
+        "featureFilm": true
       },
       {
         "title": "An open channel",
-        "transcript": "A relay crew follows one transmission to a silent station. Open the film for the story; this note has no audio recording.",
+        "transcript": "Still on Orbital Signal: another science fiction pick from this week's programme. Open {film} for the story; this note has no audio recording.",
         "assetKey": null,
-        "movie": "Orbit No. 7",
-        "soundtrack": {
-          "slug": "the-relay-hums",
-          "title": "The Relay Hums",
-          "credit": "Fictional score credit: Glass Relay"
-        }
+        "featureFilm": true
       }
     ]
   },
@@ -63,14 +53,9 @@
     "segments": [
       {
         "title": "The line stays open",
-        "transcript": "You are tuned to After Dark. A conductor takes the last train with music still coming through the walls. Find the clue in A Light Between Stations.",
-        "assetKey": "after-dark-intro",
-        "movie": "A Light Between Stations",
-        "soundtrack": {
-          "slug": "a-light-on-the-platform",
-          "title": "A Light on the Platform",
-          "credit": "Fictional score credit: The Night Ledger"
-        }
+        "transcript": "You are tuned to After Dark. The line stays open for mysteries, and tonight's pick is {film}. Open it for the story; this note has no audio recording.",
+        "assetKey": null,
+        "featureFilm": true
       }
     ]
   },
@@ -100,14 +85,9 @@
     "segments": [
       {
         "title": "One more screening",
-        "transcript": "Welcome to House Lights. Before they close the doors on a neighborhood cinema, one missing reel changes the program. Meet The Last Projectionist.",
-        "assetKey": "house-lights-intro",
-        "movie": "The Last Projectionist",
-        "soundtrack": {
-          "slug": "the-room-empties",
-          "title": "The Room Empties",
-          "credit": "Fictional score credit: Silver Seats"
-        }
+        "transcript": "Welcome to House Lights. When the screen goes dark, the human stories stay with you. Tonight we suggest {film}.",
+        "assetKey": null,
+        "featureFilm": true
       }
     ]
   }

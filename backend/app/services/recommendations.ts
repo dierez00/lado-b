@@ -49,7 +49,7 @@ export async function recommendationsFor(userId: number, stationId?: number) {
       weights.set(signal.genre_id, weight)
     }
 
-    const movies = trx.from('movies as m').select('m.*')
+    const movies = trx.from('movies as m').select('m.*').whereNull('m.retired_at')
       .whereNotExists(trx.from('favorites as f').select('f.id')
         .whereColumn('f.movie_id', 'm.id').where('f.user_id', userId))
       .whereNotExists(trx.from('reviews as r').select('r.id')

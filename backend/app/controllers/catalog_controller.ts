@@ -38,7 +38,7 @@ export default class CatalogController {
     const upcoming = shelf === 'upcoming'
     const input = await listValidator.validate(query)
     const today = catalogToday()
-    const movies = db.from('movies as m').select('m.*')
+    const movies = db.from('movies as m').select('m.*').whereNull('m.retired_at')
     if (upcoming) movies.where('m.release_date', '>', today.toISODate()!)
     if (shelf === 'nowShowing') {
       movies.where('m.release_date', '<=', today.toISODate()!)

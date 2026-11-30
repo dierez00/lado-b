@@ -22,4 +22,7 @@ export default await Env.create(new URL('../', import.meta.url), {
   TRUST_PROXY_HOPS: Env.schema.number.optional(),
   DEMO_PASSWORD: Env.schema.string.optional(),
   TMDB_TOKEN: Env.schema.string.optional(),
+  // ISO 3166-1 region (default MX) and language (default en-US) for `catalog:sync`.
+  TMDB_REGION: Env.schema.string.optional(),
+  TMDB_LANGUAGE: Env.schema.string.optional(),
 })

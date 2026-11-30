@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import { ApiError } from '../exceptions/api_error.js'
+import { featuredFilms } from '../services/radio_program.js'
 
 interface StationRow {
   id: number
@@ -60,19 +61,32 @@ export default class RadioController {
       .leftJoin('soundtracks as score', 'score.id', 'item.soundtrack_id')
       .where('item.station_id', station.id).orderBy('item.position')
       .select('item.id', 'item.position', 'item.title', 'item.transcript', 'item.asset_key',
-        'item.movie_id', 'movie.title as movie_title', 'item.soundtrack_id',
+        'item.feature_by_genre', 'item.movie_id', 'movie.title as movie_title', 'item.soundtrack_id',
         'score.title as soundtrack_title', 'score.credit as soundtrack_credit')
     const streams = await streamsByStation([station.id])
+    // Segments that feature a film by genre take the station's best now-playing
+    // films in order, wrapping when the station has fewer films than segments.
+    const wanted = rows.filter((item) => item.feature_by_genre).length
+    const films = wanted > 0 ? await featuredFilms(station.genre_id, wanted) : []
+    let featured = 0
     return { data: {
       station: { ...stationPayload(station), streams: streams.get(station.id) ?? [] },
-      segments: rows.map((item) => ({
-        id: item.id, position: item.position, title: item.title, transcript: item.transcript,
-        assetKey: item.asset_key,
-        movie: item.movie_id === null ? null : { id: item.movie_id, title: item.movie_title },
-        soundtrack: item.soundtrack_id === null ? null : {
-          id: item.soundtrack_id, title: item.soundtrack_title, credit: item.soundtrack_credit,
-        },
-      })),
+      segments: rows.map((item) => {
+        let movie = item.movie_id === null ? null : { id: item.movie_id, title: item.movie_title }
+        let transcript = item.transcript as string
+        if (item.feature_by_genre) {
+          movie = films.length > 0 ? films[featured++ % films.length]! : null
+          transcript = transcript.replaceAll('{film}', movie?.title ?? 'the film of the week')
+        }
+        return {
+          id: item.id, position: item.position, title: item.title, transcript,
+          assetKey: item.asset_key,
+          movie,
+          soundtrack: item.soundtrack_id === null ? null : {
+            id: item.soundtrack_id, title: item.soundtrack_title, credit: item.soundtrack_credit,
+          },
+        }
+      }),
     } }
   }
 

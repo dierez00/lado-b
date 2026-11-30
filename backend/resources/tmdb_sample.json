@@ -1,0 +1,781 @@
+{
+  "_sample": "SAMPLE DATA: hand-written, TMDB-shaped fixtures for local development without a TMDB token. Not live TMDB data. Dates are rebased to the day the sample is loaded ('@+N' means N days from today); poster paths are empty and trailer keys are placeholders.",
+  "genres": [
+    {
+      "id": 28,
+      "name": "Action"
+    },
+    {
+      "id": 12,
+      "name": "Adventure"
+    },
+    {
+      "id": 16,
+      "name": "Animation"
+    },
+    {
+      "id": 35,
+      "name": "Comedy"
+    },
+    {
+      "id": 80,
+      "name": "Crime"
+    },
+    {
+      "id": 99,
+      "name": "Documentary"
+    },
+    {
+      "id": 18,
+      "name": "Drama"
+    },
+    {
+      "id": 10751,
+      "name": "Family"
+    },
+    {
+      "id": 14,
+      "name": "Fantasy"
+    },
+    {
+      "id": 36,
+      "name": "History"
+    },
+    {
+      "id": 27,
+      "name": "Horror"
+    },
+    {
+      "id": 10402,
+      "name": "Music"
+    },
+    {
+      "id": 9648,
+      "name": "Mystery"
+    },
+    {
+      "id": 10749,
+      "name": "Romance"
+    },
+    {
+      "id": 878,
+      "name": "Science Fiction"
+    },
+    {
+      "id": 10770,
+      "name": "TV Movie"
+    },
+    {
+      "id": 53,
+      "name": "Thriller"
+    },
+    {
+      "id": 10752,
+      "name": "War"
+    },
+    {
+      "id": 37,
+      "name": "Western"
+    }
+  ],
+  "now_playing": [
+    603,
+    27205,
+    157336,
+    496243,
+    129,
+    354912,
+    155,
+    680,
+    807,
+    11324
+  ],
+  "upcoming": [
+    438631,
+    693134,
+    872585
+  ],
+  "movies": {
+    "603": {
+      "id": 603,
+      "title": "The Matrix",
+      "overview": "A computer hacker learns the world he knows is a simulation and joins a rebellion against its controllers.",
+      "runtime": 136,
+      "vote_average": 8.2,
+      "popularity": 95.4,
+      "release_date": "@-21",
+      "poster_path": null,
+      "genres": [
+        {
+          "id": 28,
+          "name": "Action"
+        },
+        {
+          "id": 878,
+          "name": "Science Fiction"
+        }
+      ],
+      "release_dates": {
+        "results": [
+          {
+            "iso_3166_1": "MX",
+            "release_dates": [
+              {
+                "certification": "B15",
+                "iso_639_1": "",
+                "release_date": "@-21T00:00:00.000Z",
+                "type": 3
+              }
+            ]
+          }
+        ]
+      },
+      "videos": {
+        "results": [
+          {
+            "iso_639_1": "en",
+            "iso_3166_1": "US",
+            "name": "Sample trailer",
+            "key": "SAMPLE00000",
+            "site": "YouTube",
+            "type": "Trailer",
+            "official": true,
+            "published_at": "2026-01-01T00:00:00.000Z"
+          }
+        ]
+      }
+    },
+    "27205": {
+      "id": 27205,
+      "title": "Inception",
+      "overview": "A thief who steals secrets through shared dreams is offered a chance to plant an idea instead.",
+      "runtime": 148,
+      "vote_average": 8.4,
+      "popularity": 88.1,
+      "release_date": "@-14",
+      "poster_path": null,
+      "genres": [
+        {
+          "id": 28,
+          "name": "Action"
+        },
+        {
+          "id": 878,
+          "name": "Science Fiction"
+        },
+        {
+          "id": 12,
+          "name": "Adventure"
+        }
+      ],
+      "release_dates": {
+        "results": [
+          {
+            "iso_3166_1": "MX",
+            "release_dates": [
+              {
+                "certification": "B",
+                "iso_639_1": "",
+                "release_date": "@-14T00:00:00.000Z",
+                "type": 3
+              }
+            ]
+          }
+        ]
+      },
+      "videos": {
+        "results": [
+          {
+            "iso_639_1": "en",
+            "iso_3166_1": "US",
+            "name": "Sample trailer",
+            "key": "SAMPLE00001",
+            "site": "YouTube",
+            "type": "Trailer",
+            "official": true,
+            "published_at": "2026-01-01T00:00:00.000Z"
+          }
+        ]
+      }
+    },
+    "157336": {
+      "id": 157336,
+      "title": "Interstellar",
+      "overview": "Explorers travel through a wormhole in search of a new home for humanity.",
+      "runtime": 169,
+      "vote_average": 8.4,
+      "popularity": 92.7,
+      "release_date": "@-7",
+      "poster_path": null,
+      "genres": [
+        {
+          "id": 12,
+          "name": "Adventure"
+        },
+        {
+          "id": 18,
+          "name": "Drama"
+        },
+        {
+          "id": 878,
+          "name": "Science Fiction"
+        }
+      ],
+      "release_dates": {
+        "results": [
+          {
+            "iso_3166_1": "MX",
+            "release_dates": [
+              {
+                "certification": "B",
+                "iso_639_1": "",
+                "release_date": "@-7T00:00:00.000Z",
+                "type": 3
+              }
+            ]
+          }
+        ]
+      },
+      "videos": {
+        "results": [
+          {
+            "iso_639_1": "en",
+            "iso_3166_1": "US",
+            "name": "Sample trailer",
+            "key": "SAMPLE00002",
+            "site": "YouTube",
+            "type": "Trailer",
+            "official": true,
+            "published_at": "2026-01-01T00:00:00.000Z"
+          }
+        ]
+      }
+    },
+    "496243": {
+      "id": 496243,
+      "title": "Parasite",
+      "overview": "A poor family schemes its way into the lives of a wealthy household, with unforeseen consequences.",
+      "runtime": 133,
+      "vote_average": 8.5,
+      "popularity": 70.2,
+      "release_date": "@-28",
+      "poster_path": null,
+      "genres": [
+        {
+          "id": 35,
+          "name": "Comedy"
+        },
+        {
+          "id": 53,
+          "name": "Thriller"
+        },
+        {
+          "id": 18,
+          "name": "Drama"
+        }
+      ],
+      "release_dates": {
+        "results": [
+          {
+            "iso_3166_1": "MX",
+            "release_dates": [
+              {
+                "certification": "C",
+                "iso_639_1": "",
+                "release_date": "@-28T00:00:00.000Z",
+                "type": 3
+              }
+            ]
+          }
+        ]
+      },
+      "videos": {
+        "results": [
+          {
+            "iso_639_1": "en",
+            "iso_3166_1": "US",
+            "name": "Sample trailer",
+            "key": "SAMPLE00003",
+            "site": "YouTube",
+            "type": "Trailer",
+            "official": true,
+            "published_at": "2026-01-01T00:00:00.000Z"
+          }
+        ]
+      }
+    },
+    "129": {
+      "id": 129,
+      "title": "Spirited Away",
+      "overview": "A girl wanders into a world of spirits and must work in a bathhouse to free her parents.",
+      "runtime": 125,
+      "vote_average": 8.5,
+      "popularity": 64.9,
+      "release_date": "@-35",
+      "poster_path": null,
+      "genres": [
+        {
+          "id": 16,
+          "name": "Animation"
+        },
+        {
+          "id": 10751,
+          "name": "Family"
+        },
+        {
+          "id": 14,
+          "name": "Fantasy"
+        }
+      ],
+      "release_dates": {
+        "results": [
+          {
+            "iso_3166_1": "MX",
+            "release_dates": [
+              {
+                "certification": "A",
+                "iso_639_1": "",
+                "release_date": "@-35T00:00:00.000Z",
+                "type": 3
+              }
+            ]
+          }
+        ]
+      },
+      "videos": {
+        "results": [
+          {
+            "iso_639_1": "en",
+            "iso_3166_1": "US",
+            "name": "Sample trailer",
+            "key": "SAMPLE00004",
+            "site": "YouTube",
+            "type": "Trailer",
+            "official": true,
+            "published_at": "2026-01-01T00:00:00.000Z"
+          }
+        ]
+      }
+    },
+    "354912": {
+      "id": 354912,
+      "title": "Coco",
+      "overview": "A boy who dreams of being a musician enters the Land of the Dead to find his great-great-grandfather.",
+      "runtime": 105,
+      "vote_average": 8.2,
+      "popularity": 58.3,
+      "release_date": "@-10",
+      "poster_path": null,
+      "genres": [
+        {
+          "id": 16,
+          "name": "Animation"
+        },
+        {
+          "id": 10751,
+          "name": "Family"
+        },
+        {
+          "id": 14,
+          "name": "Fantasy"
+        },
+        {
+          "id": 10402,
+          "name": "Music"
+        },
+        {
+          "id": 12,
+          "name": "Adventure"
+        }
+      ],
+      "release_dates": {
+        "results": [
+          {
+            "iso_3166_1": "MX",
+            "release_dates": [
+              {
+                "certification": "A",
+                "iso_639_1": "",
+                "release_date": "@-10T00:00:00.000Z",
+                "type": 3
+              }
+            ]
+          }
+        ]
+      },
+      "videos": {
+        "results": [
+          {
+            "iso_639_1": "en",
+            "iso_3166_1": "US",
+            "name": "Sample trailer",
+            "key": "SAMPLE00005",
+            "site": "YouTube",
+            "type": "Trailer",
+            "official": true,
+            "published_at": "2026-01-01T00:00:00.000Z"
+          }
+        ]
+      }
+    },
+    "155": {
+      "id": 155,
+      "title": "The Dark Knight",
+      "overview": "Batman faces the Joker, a criminal mastermind who pushes Gotham City into chaos.",
+      "runtime": 152,
+      "vote_average": 8.5,
+      "popularity": 99.0,
+      "release_date": "@-42",
+      "poster_path": null,
+      "genres": [
+        {
+          "id": 18,
+          "name": "Drama"
+        },
+        {
+          "id": 28,
+          "name": "Action"
+        },
+        {
+          "id": 80,
+          "name": "Crime"
+        },
+        {
+          "id": 53,
+          "name": "Thriller"
+        }
+      ],
+      "release_dates": {
+        "results": [
+          {
+            "iso_3166_1": "MX",
+            "release_dates": [
+              {
+                "certification": "B15",
+                "iso_639_1": "",
+                "release_date": "@-42T00:00:00.000Z",
+                "type": 3
+              }
+            ]
+          }
+        ]
+      },
+      "videos": {
+        "results": [
+          {
+            "iso_639_1": "en",
+            "iso_3166_1": "US",
+            "name": "Sample trailer",
+            "key": "SAMPLE00006",
+            "site": "YouTube",
+            "type": "Trailer",
+            "official": true,
+            "published_at": "2026-01-01T00:00:00.000Z"
+          }
+        ]
+      }
+    },
+    "680": {
+      "id": 680,
+      "title": "Pulp Fiction",
+      "overview": "The lives of two hitmen, a boxer and a gangster intertwine in four tales of violence and redemption.",
+      "runtime": 154,
+      "vote_average": 8.5,
+      "popularity": 76.5,
+      "release_date": "@-17",
+      "poster_path": null,
+      "genres": [
+        {
+          "id": 53,
+          "name": "Thriller"
+        },
+        {
+          "id": 80,
+          "name": "Crime"
+        }
+      ],
+      "release_dates": {
+        "results": [
+          {
+            "iso_3166_1": "MX",
+            "release_dates": [
+              {
+                "certification": "C",
+                "iso_639_1": "",
+                "release_date": "@-17T00:00:00.000Z",
+                "type": 3
+              }
+            ]
+          }
+        ]
+      },
+      "videos": {
+        "results": [
+          {
+            "iso_639_1": "en",
+            "iso_3166_1": "US",
+            "name": "Sample trailer",
+            "key": "SAMPLE00007",
+            "site": "YouTube",
+            "type": "Trailer",
+            "official": true,
+            "published_at": "2026-01-01T00:00:00.000Z"
+          }
+        ]
+      }
+    },
+    "807": {
+      "id": 807,
+      "title": "Se7en",
+      "overview": "Two detectives hunt a serial killer who uses the seven deadly sins as his guide.",
+      "runtime": 127,
+      "vote_average": 8.4,
+      "popularity": 61.8,
+      "release_date": "@-24",
+      "poster_path": null,
+      "genres": [
+        {
+          "id": 80,
+          "name": "Crime"
+        },
+        {
+          "id": 9648,
+          "name": "Mystery"
+        },
+        {
+          "id": 53,
+          "name": "Thriller"
+        }
+      ],
+      "release_dates": {
+        "results": [
+          {
+            "iso_3166_1": "MX",
+            "release_dates": [
+              {
+                "certification": "C",
+                "iso_639_1": "",
+                "release_date": "@-24T00:00:00.000Z",
+                "type": 3
+              }
+            ]
+          }
+        ]
+      },
+      "videos": {
+        "results": [
+          {
+            "iso_639_1": "en",
+            "iso_3166_1": "US",
+            "name": "Sample trailer",
+            "key": "SAMPLE00008",
+            "site": "YouTube",
+            "type": "Trailer",
+            "official": true,
+            "published_at": "2026-01-01T00:00:00.000Z"
+          }
+        ]
+      }
+    },
+    "11324": {
+      "id": 11324,
+      "title": "Shutter Island",
+      "overview": "A U.S. Marshal investigates the disappearance of a patient from a hospital for the criminally insane.",
+      "runtime": 138,
+      "vote_average": 8.2,
+      "popularity": 55.0,
+      "release_date": "@-5",
+      "poster_path": null,
+      "genres": [
+        {
+          "id": 18,
+          "name": "Drama"
+        },
+        {
+          "id": 53,
+          "name": "Thriller"
+        },
+        {
+          "id": 9648,
+          "name": "Mystery"
+        }
+      ],
+      "release_dates": {
+        "results": [
+          {
+            "iso_3166_1": "MX",
+            "release_dates": [
+              {
+                "certification": "B15",
+                "iso_639_1": "",
+                "release_date": "@-5T00:00:00.000Z",
+                "type": 3
+              }
+            ]
+          }
+        ]
+      },
+      "videos": {
+        "results": [
+          {
+            "iso_639_1": "en",
+            "iso_3166_1": "US",
+            "name": "Sample trailer",
+            "key": "SAMPLE00009",
+            "site": "YouTube",
+            "type": "Trailer",
+            "official": true,
+            "published_at": "2026-01-01T00:00:00.000Z"
+          }
+        ]
+      }
+    },
+    "438631": {
+      "id": 438631,
+      "title": "Dune",
+      "overview": "A noble family accepts stewardship of a desert planet whose spice is the most valuable substance in the universe.",
+      "runtime": 155,
+      "vote_average": 7.8,
+      "popularity": 83.3,
+      "release_date": "@+12",
+      "poster_path": null,
+      "genres": [
+        {
+          "id": 878,
+          "name": "Science Fiction"
+        },
+        {
+          "id": 12,
+          "name": "Adventure"
+        }
+      ],
+      "release_dates": {
+        "results": [
+          {
+            "iso_3166_1": "MX",
+            "release_dates": [
+              {
+                "certification": "B",
+                "iso_639_1": "",
+                "release_date": "@+12T00:00:00.000Z",
+                "type": 3
+              }
+            ]
+          }
+        ]
+      },
+      "videos": {
+        "results": [
+          {
+            "iso_639_1": "en",
+            "iso_3166_1": "US",
+            "name": "Sample trailer",
+            "key": "SAMPLE00010",
+            "site": "YouTube",
+            "type": "Trailer",
+            "official": true,
+            "published_at": "2026-01-01T00:00:00.000Z"
+          }
+        ]
+      }
+    },
+    "693134": {
+      "id": 693134,
+      "title": "Dune: Part Two",
+      "overview": "Paul Atreides unites with the Fremen while seeking revenge against those who destroyed his family.",
+      "runtime": 166,
+      "vote_average": 8.2,
+      "popularity": 80.0,
+      "release_date": "@+26",
+      "poster_path": null,
+      "genres": [
+        {
+          "id": 878,
+          "name": "Science Fiction"
+        },
+        {
+          "id": 12,
+          "name": "Adventure"
+        }
+      ],
+      "release_dates": {
+        "results": [
+          {
+            "iso_3166_1": "MX",
+            "release_dates": [
+              {
+                "certification": "B",
+                "iso_639_1": "",
+                "release_date": "@+26T00:00:00.000Z",
+                "type": 3
+              }
+            ]
+          }
+        ]
+      },
+      "videos": {
+        "results": [
+          {
+            "iso_639_1": "en",
+            "iso_3166_1": "US",
+            "name": "Sample trailer",
+            "key": "SAMPLE00011",
+            "site": "YouTube",
+            "type": "Trailer",
+            "official": true,
+            "published_at": "2026-01-01T00:00:00.000Z"
+          }
+        ]
+      }
+    },
+    "872585": {
+      "id": 872585,
+      "title": "Oppenheimer",
+      "overview": "The story of the scientist who led the development of the first nuclear weapons.",
+      "runtime": 181,
+      "vote_average": 8.1,
+      "popularity": 77.7,
+      "release_date": "@+40",
+      "poster_path": null,
+      "genres": [
+        {
+          "id": 18,
+          "name": "Drama"
+        },
+        {
+          "id": 36,
+          "name": "History"
+        }
+      ],
+      "release_dates": {
+        "results": [
+          {
+            "iso_3166_1": "MX",
+            "release_dates": [
+              {
+                "certification": "B15",
+                "iso_639_1": "",
+                "release_date": "@+40T00:00:00.000Z",
+                "type": 3
+              }
+            ]
+          }
+        ]
+      },
+      "videos": {
+        "results": [
+          {
+            "iso_639_1": "en",
+            "iso_3166_1": "US",
+            "name": "Sample trailer",
+            "key": "SAMPLE00012",
+            "site": "YouTube",
+            "type": "Trailer",
+            "official": true,
+            "published_at": "2026-01-01T00:00:00.000Z"
+          }
+        ]
+      }
+    }
+  }
+}
