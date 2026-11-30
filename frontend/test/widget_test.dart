@@ -34,6 +34,25 @@ void main() {
     expect(health.checks, 2);
   });
 
+  testWidgets('a build without a secure API address says so, without retry', (
+    tester,
+  ) async {
+    final health = _Health();
+    await tester.pumpWidget(
+      LadoBApp(healthRepository: health, apiConfigured: false),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Secure connection required'), findsOneWidget);
+    expect(
+      find.textContaining('needs a secure HTTPS API address'),
+      findsOneWidget,
+    );
+    expect(find.text('Service unavailable'), findsNothing);
+    expect(find.textContaining('Start the local API'), findsNothing);
+    expect(find.text('Try again'), findsNothing);
+    expect(health.checks, 0);
+  });
+
   testWidgets('opens the shell without simulating movie results', (
     tester,
   ) async {

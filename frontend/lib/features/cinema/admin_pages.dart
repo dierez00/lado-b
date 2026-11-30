@@ -330,6 +330,8 @@ class _AdminEditState extends State<_AdminEdit> {
     for (final item in (widget.record?['genres'] as List? ?? const []))
       (item as Map)['id'] as int,
   };
+  DateTime? _startDate;
+  TimeOfDay? _startTime;
   bool _saving = false;
   String? _message;
 
@@ -337,6 +339,156 @@ class _AdminEditState extends State<_AdminEdit> {
   void initState() {
     super.initState();
     _options = _load();
+    _prefillStart();
+  }
+
+  /// Showtimes are edited in the venue's local wall-clock time, which the API
+  /// returns as `localDate` and `localTime`. Events carry only a UTC instant,
+  /// so they are edited in the device's time zone, like the program that
+  /// displays them.
+  void _prefillStart() {
+    final record = widget.record;
+    if (record == null) return;
+    if (widget.section == AdminSection.showtimes) {
+      _startDate = DateTime.tryParse('${record['localDate']}');
+      final parts = '${record['localTime']}'.split(':');
+      if (parts.length == 2) {
+        final hour = int.tryParse(parts[0]);
+        final minute = int.tryParse(parts[1]);
+        if (hour != null && minute != null) {
+          _startTime = TimeOfDay(hour: hour, minute: minute);
+        }
+      }
+    } else if (widget.section == AdminSection.events) {
+      final instant = DateTime.tryParse('${record['startsAt']}')?.toLocal();
+      if (instant != null) {
+        _startDate = DateTime(instant.year, instant.month, instant.day);
+        _startTime = TimeOfDay(hour: instant.hour, minute: instant.minute);
+      }
+    }
+  }
+
+  static String _two(int value) => value.toString().padLeft(2, '0');
+
+  String? get _venueZone {
+    for (final cinema in _cinemas) {
+      if (cinema.rooms.any((room) => room.id == _roomId)) {
+        return cinema.timeZone;
+      }
+    }
+    return null;
+  }
+
+  List<Cinema> _cinemas = const [];
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final initial = _startDate ?? now.add(const Duration(days: 1));
+    final first = initial.isBefore(now)
+        ? DateTime(initial.year, initial.month, initial.day)
+        : DateTime(now.year, now.month, now.day);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: first,
+      lastDate: DateTime(2100),
+      helpText: 'Start date',
+    );
+    if (picked != null) setState(() => _startDate = picked);
+  }
+
+  Future<void> _pickTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _startTime ?? const TimeOfDay(hour: 19, minute: 0),
+      helpText: 'Start time',
+    );
+    if (picked != null) setState(() => _startTime = picked);
+  }
+
+  Widget _picker({
+    required String label,
+    required String? text,
+    required VoidCallback onTap,
+    required IconData icon,
+    String? helper,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: FormField<String>(
+      key: ValueKey('$label-$text'),
+      initialValue: text,
+      validator: (value) => value == null ? 'Choose $label.' : null,
+      builder: (field) => Semantics(
+        button: true,
+        label: label,
+        value: text ?? 'Not chosen',
+        child: ExcludeSemantics(
+          child: InkWell(
+            onTap: _saving ? null : onTap,
+            child: InputDecorator(
+              decoration: InputDecoration(
+                labelText: label,
+                helperText: helper,
+                helperMaxLines: 3,
+                errorText: field.errorText,
+                suffixIcon: Icon(icon),
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 32),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(text ?? 'Choose'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  List<Widget> _startPickers() {
+    final zone = widget.section == AdminSection.showtimes ? _venueZone : null;
+    final helper = widget.section == AdminSection.showtimes
+        ? (zone == null
+              ? 'Choose a room first. The time is in the cinema time zone.'
+              : 'Time in the cinema time zone ($zone).')
+        : 'Time in this device time zone.';
+    final date = _startDate;
+    final time = _startTime;
+    return [
+      _picker(
+        label: 'Start date',
+        text: date == null
+            ? null
+            : '${date.year}-${_two(date.month)}-${_two(date.day)}',
+        onTap: _pickDate,
+        icon: Icons.calendar_today_outlined,
+      ),
+      _picker(
+        label: 'Start time',
+        text: time == null ? null : '${_two(time.hour)}:${_two(time.minute)}',
+        onTap: _pickTime,
+        icon: Icons.schedule,
+        helper: helper,
+      ),
+    ];
+  }
+
+  String _startsAtPayload() {
+    final date = _startDate!;
+    final time = _startTime!;
+    if (widget.section == AdminSection.showtimes) {
+      return '${date.year.toString().padLeft(4, '0')}-${_two(date.month)}-'
+          '${_two(date.day)}T${_two(time.hour)}:${_two(time.minute)}';
+    }
+    return DateTime(
+      date.year,
+      date.month,
+      date.day,
+      time.hour,
+      time.minute,
+    ).toUtc().toIso8601String();
   }
 
   @override
@@ -361,6 +513,7 @@ class _AdminEditState extends State<_AdminEdit> {
             (token) => widget.admin.choices(token, AdminSection.movies),
           )
         : const <Map<String, dynamic>>[];
+    _cinemas = cinemas;
     return (cinemas: cinemas, genres: genres, movies: movies);
   }
 
@@ -486,11 +639,7 @@ class _AdminEditState extends State<_AdminEdit> {
           if (value != null) _eventType = value;
         },
       ),
-      _input(
-        'startsAt',
-        'Start with time zone',
-        hint: '2030-02-25T19:00:00-06:00',
-      ),
+      ..._startPickers(),
     ],
     AdminSection.rooms => [
       _choice('Cinema', _cinemaId, {
@@ -510,11 +659,7 @@ class _AdminEditState extends State<_AdminEdit> {
           for (final room in cinema.rooms)
             room.id: '${cinema.name} · ${room.name}',
       }, (value) => _roomId = value),
-      _input(
-        'startsAt',
-        'Start with time zone',
-        hint: '2030-02-25T19:00:00-06:00',
-      ),
+      ..._startPickers(),
       SwitchListTile(
         value: _published,
         onChanged: _saving
@@ -541,7 +686,7 @@ class _AdminEditState extends State<_AdminEdit> {
       'description': _value('description'),
       'venue': _value('venue'),
       'type': _eventType,
-      'startsAt': _value('startsAt'),
+      'startsAt': _startsAtPayload(),
     },
     AdminSection.rooms => {
       'cinemaId': _cinemaId,
@@ -552,7 +697,7 @@ class _AdminEditState extends State<_AdminEdit> {
     AdminSection.showtimes => {
       'movieId': _movieId,
       'roomId': _roomId,
-      'startsAt': _value('startsAt'),
+      'startsAt': _startsAtPayload(),
       'published': _published,
     },
   };

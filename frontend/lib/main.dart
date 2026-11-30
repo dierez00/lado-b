@@ -74,6 +74,7 @@ class _EntryPointState extends State<_EntryPoint> {
   Widget build(BuildContext context) {
     return LadoBApp(
       healthRepository: _repository,
+      apiConfigured: _origin != null,
       accounts: _accounts,
       sessionStore: _sessionStore,
       catalog: _catalog,

@@ -28,6 +28,7 @@ class LadoBApp extends StatelessWidget {
   const LadoBApp({
     super.key,
     required this.healthRepository,
+    this.apiConfigured = true,
     this.accounts,
     this.sessionStore,
     this.catalog,
@@ -38,6 +39,7 @@ class LadoBApp extends StatelessWidget {
   });
 
   final HealthRepository healthRepository;
+  final bool apiConfigured;
   final AccountRepository? accounts;
   final SessionStore? sessionStore;
   final CatalogRepository? catalog;
@@ -54,6 +56,7 @@ class LadoBApp extends StatelessWidget {
       theme: ladoBTheme(),
       home: _Shell(
         healthRepository: healthRepository,
+        apiConfigured: apiConfigured,
         accounts: accounts,
         sessionStore: sessionStore,
         catalog: catalog,
@@ -99,6 +102,7 @@ enum _Destination {
 class _Shell extends StatefulWidget {
   const _Shell({
     required this.healthRepository,
+    required this.apiConfigured,
     required this.accounts,
     required this.sessionStore,
     required this.catalog,
@@ -109,6 +113,7 @@ class _Shell extends StatefulWidget {
   });
 
   final HealthRepository healthRepository;
+  final bool apiConfigured;
   final AccountRepository? accounts;
   final SessionStore? sessionStore;
   final CatalogRepository? catalog;
@@ -130,7 +135,10 @@ class _ShellState extends State<_Shell> {
   @override
   void initState() {
     super.initState();
-    _health = HealthController(widget.healthRepository);
+    _health = HealthController(
+      widget.healthRepository,
+      configured: widget.apiConfigured,
+    );
     unawaited(_health.refresh());
     final catalog = widget.catalog;
     _catalog = catalog == null ? null : CatalogController(catalog);
@@ -576,6 +584,11 @@ class _StatusPanel extends StatelessWidget {
         Icons.cloud_off_outlined,
         'Service unavailable',
         'Start the local API and database, then try again.',
+      ),
+      BackendStatus.misconfigured => (
+        Icons.lock_outline,
+        'Secure connection required',
+        'This build needs a secure HTTPS API address. Rebuild the app with an HTTPS API_BASE_URL.',
       ),
     };
     return Card(

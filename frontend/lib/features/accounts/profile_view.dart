@@ -276,6 +276,10 @@ class _AccountFormState extends State<_AccountForm> {
         ),
         const SizedBox(height: 8),
         Text(widget.account.email),
+        Text(
+          widget.account.role == 'admin' ? 'Administrator' : 'Member',
+          key: const ValueKey('account-role'),
+        ),
         const SizedBox(height: 16),
         TextField(
           controller: _name,

@@ -4,7 +4,7 @@ import { test } from '@japa/runner'
 import type { ApiRequest } from '@japa/api-client'
 import { DateTime } from 'luxon'
 import User from '#models/user'
-import { replaceSeats, utcSql } from '../../app/services/cinema.js'
+import { replaceSeats, utcSql, venueDateTime } from '../../app/services/cinema.js'
 import { catalogToday } from '../../app/services/catalog.js'
 import { importTmdbMovie } from '../../app/services/tmdb.js'
 
@@ -232,6 +232,48 @@ test('admin manages movies, events, rooms and showtimes while preserving booked 
   }
 })
 
+
+test('wall-clock showtime input resolves in the venue zone and rejects DST gaps and repeats', async ({ assert }) => {
+  const tijuana = venueDateTime('2030-06-05T19:30', 'America/Tijuana')
+  assert.equal(tijuana.toUTC().toISO(), '2030-06-06T02:30:00.000Z')
+  assert.equal(venueDateTime('2030-06-05T19:30:00', 'America/Tijuana').toMillis(), tijuana.toMillis())
+  assert.equal(venueDateTime('2030-01-05T19:30', 'America/Tijuana').toUTC().toISO(), '2030-01-06T03:30:00.000Z')
+  assert.equal(venueDateTime('2030-06-05T19:30', 'America/Monterrey').toUTC().toISO(), '2030-06-06T01:30:00.000Z')
+  assert.equal(venueDateTime('2030-06-05T19:30-06:00', 'America/Tijuana').toUTC().toISO(), '2030-06-06T01:30:00.000Z')
+  assert.throws(() => venueDateTime('2030-03-10T02:30', 'America/Tijuana'), /does not exist/)
+  assert.throws(() => venueDateTime('2030-11-03T01:30', 'America/Tijuana'), /happens twice/)
+  assert.equal(venueDateTime('2030-11-03T02:30', 'America/Tijuana').toUTC().toISO(), '2030-11-03T10:30:00.000Z')
+  assert.throws(() => venueDateTime('not a date', 'America/Tijuana'))
+})
+
+test('admin schedules a showtime with a local time in the cinema zone', async ({ client, assert }) => {
+  const data = await fixture()
+  const admin = await account('admin')
+  const headers = <B, R, Q>(request: ApiRequest<B, R, Q>) => request.header('Authorization', admin.bearer)
+  const created: number[] = []
+  try {
+    const local = data.starts.plus({ days: 10 }).set({ hour: 20, minute: 45 })
+    const base = { movieId: data.movieId, roomId: data.roomId, published: true }
+    const response = await headers(client.post('/admin/showtimes'))
+      .json({ ...base, startsAt: local.toFormat("yyyy-MM-dd'T'HH:mm") })
+    response.assertStatus(201)
+    created.push(response.body().data.id)
+    assert.equal(response.body().data.timeZone, 'America/Tijuana')
+    assert.equal(response.body().data.localTime, '20:45')
+    assert.equal(response.body().data.localDate, local.toISODate())
+    assert.equal(response.body().data.startsAt, local.toUTC().toISO())
+
+    const gap = await headers(client.post('/admin/showtimes')).json({ ...base, startsAt: '2030-03-10T02:30' })
+    gap.assertStatus(422)
+    assert.equal(gap.body().error.code, 'NONEXISTENT_LOCAL_TIME')
+    const repeat = await headers(client.post('/admin/showtimes')).json({ ...base, startsAt: '2030-11-03T01:30' })
+    repeat.assertStatus(422)
+    assert.equal(repeat.body().error.code, 'AMBIGUOUS_LOCAL_TIME')
+  } finally {
+    await db.from('showtimes').whereIn('id', created).delete()
+    await cleanup(data, [admin.id])
+  }
+})
 
 test('TMDB reimport refreshes metadata without moving a scheduled release date or year', async ({ client, assert }) => {
   const data = await fixture()

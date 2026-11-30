@@ -30,7 +30,7 @@ for request templates with local-only variables.
 | `GET /movies/:id/reviews` | Public; newest first. Each review contains only `displayName`, `rating`, and `body`. |
 | `POST /reviews` | Private; `{movieId, rating, body}`. Rating is an integer from 1–5, body is 1–2,000 characters after trimming. Returns 201 or 409 if the caller already reviewed that film. |
 | `GET /events` and `GET /events/:id` | Public program or detail. Event fields: `id`, `title`, `description`, `type`, `venue`, `startsAt` (UTC ISO timestamp). The app renders dates in the device's time zone. |
-| `POST /events` | Admin only; `{title, description, type, venue, startsAt}`. Type is `festival`, `premiere`, `marathon`, or `special-screening`. Use an ISO date and time with a UTC offset. A new event returns 201; a retry with the same title, type, venue, and time returns the existing event with 200. |
+| `POST /events` | Admin only; `{title, description, type, venue, startsAt}`. Type is `festival`, `premiere`, `marathon`, or `special-screening`. Use an ISO date and time with a UTC offset. Events are not linked to a cinema, so the admin form picks a date and time in the administrator's device time zone, the same zone the program shows, and sends the UTC instant. A new event returns 201; a retry with the same title, type, venue, and time returns the existing event with 200. |
 | `GET /notifications` | Private; newest first. Items contain `id`, `kind` (`event` or `release`), `sourceId`, `title`, `createdAt`, and caller-specific `read`. |
 | `PATCH /notifications/:id` | Private; marks the item read for the caller and returns 204, even if marked before. No body is needed. Unknown announcements return 404. |
 

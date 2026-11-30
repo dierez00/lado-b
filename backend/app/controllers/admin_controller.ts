@@ -5,7 +5,7 @@ import { DateTime } from 'luxon'
 import { ApiError, isDuplicate } from '../exceptions/api_error.js'
 import { syncAnnouncement } from '../services/announcements.js'
 import { catalogToday, genresForMovies, serializeMovie, type MovieRow } from '../services/catalog.js'
-import { calendarDate, offsetDateTime, replaceSeats, serializeShowtime, showtimeQueryBuilder, utcSql } from '../services/cinema.js'
+import { calendarDate, replaceSeats, serializeShowtime, showtimeQueryBuilder, utcSql, venueDateTime } from '../services/cinema.js'
 import { movieInput, roomInput, screenInput } from '../validators/cinema.js'
 import { pageValidator } from '../validators/engagement.js'
 
@@ -211,20 +211,20 @@ export default class AdminController {
   private async saveShowtime(ctx: HttpContext, id?: number) {
     await requireAdmin(ctx)
     const input = await screenInput.validate(ctx.request.body())
-    const startsAt = offsetDateTime(input.startsAt)
     const showtimeId = await db.transaction(async (trx) => {
       const existing = id === undefined ? null : await trx.from('showtimes').where('id', id).forUpdate().first()
       if (id !== undefined && !existing) throw notFound()
+      const movie = await trx.from('movies').where('id', input.movieId).forUpdate().first()
+      const room = await trx.from('rooms').where('id', input.roomId).forUpdate().first()
+      const venue = room ? await trx.from('cinemas').where('id', room.cinema_id).first() : null
+      const startsAt = venueDateTime(input.startsAt, venue?.time_zone ?? 'UTC')
       const starts = utcSql(startsAt)
       if (existing && existing.movie_id === input.movieId && existing.room_id === input.roomId &&
           existing.starts_at === starts && Boolean(existing.published) === input.published) return id!
       if (existing && await trx.from('reservations').where('showtime_id', id!).select('id').first()) {
         throw referenced('A screening with reservations cannot be changed.')
       }
-      const movie = await trx.from('movies').where('id', input.movieId).forUpdate().first()
-      const room = await trx.from('rooms').where('id', input.roomId).forUpdate().first()
-      if (!movie || !room) throw new ApiError(422, 'INVALID_SCREENING', 'Choose an existing movie and room.')
-      const venue = await trx.from('cinemas').where('id', room.cinema_id).firstOrFail()
+      if (!movie || !room || !venue) throw new ApiError(422, 'INVALID_SCREENING', 'Choose an existing movie and room.')
       if (startsAt <= DateTime.utc() || (movie.release_date && startsAt.setZone(venue.time_zone).toISODate()! < movie.release_date)) {
         throw new ApiError(422, 'INVALID_SHOWTIME_DATE', 'Schedule a future screening on or after the movie release date.')
       }

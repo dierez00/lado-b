@@ -61,8 +61,8 @@ grants the role.
 | --- | --- |
 | Overview | Counts of movies, events, showtimes, rooms and simulated reservations |
 | Movies | Add, edit, delete. A film with a scheduled screening cannot be deleted or re-dated |
-| Events | Add, edit, delete. Publishing creates one notification per event |
-| Showtimes | Add, edit, delete, publish. Times need a UTC offset. A screening with bookings is locked |
+| Events | Add, edit, delete. Pick the date and time in this device's time zone. Publishing creates one notification per event |
+| Showtimes | Add, edit, delete, publish. Pick the date and time; they are interpreted in the selected room's cinema time zone, shown under the picker. A screening with bookings is locked |
 | Rooms | Add or edit; layout is rows by seats per row. A scheduled room cannot change cinema or layout |
 
 A protected change is refused with the server's message (the API code is `RESOURCE_IN_USE`); remove the dependency first.

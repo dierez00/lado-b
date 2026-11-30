@@ -24,6 +24,35 @@ export function offsetDateTime(value: string, code = 'INVALID_SHOWTIME_DATE') {
   return instant
 }
 
+const LOCAL_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d\d:\d\d(?::\d\d)?$/
+
+/**
+ * Resolves a showtime start. Input with a UTC offset is used as is; input without
+ * one is a wall-clock time in the venue's IANA zone. Wall-clock times that do not
+ * exist (spring forward) or occur twice (fall back) are rejected.
+ */
+export function venueDateTime(value: string, zone: string, code = 'INVALID_SHOWTIME_DATE') {
+  if (!LOCAL_DATE_TIME.test(value)) return offsetDateTime(value, code)
+  const wall = DateTime.fromISO(value, { zone: 'utc' })
+  if (!wall.isValid || wall.year < 2000 || wall.year > 2200) {
+    throw new ApiError(422, code, 'Use an ISO date and time, with or without a UTC offset.')
+  }
+  const wallMs = wall.toMillis()
+  const day = 24 * 60 * 60 * 1000
+  const offsets = new Set([wallMs - day, wallMs + day].map((ms) => DateTime.fromMillis(ms, { zone }).offset))
+  const matches = [...offsets]
+    .map((offset) => wallMs - offset * 60_000)
+    .filter((ms, index, all) => all.indexOf(ms) === index)
+    .filter((ms) => DateTime.fromMillis(ms, { zone }).toFormat("yyyy-MM-dd'T'HH:mm") === wall.toFormat("yyyy-MM-dd'T'HH:mm"))
+  if (matches.length === 0) {
+    throw new ApiError(422, 'NONEXISTENT_LOCAL_TIME', 'That local time does not exist in the venue time zone because clocks move forward. Choose another time.')
+  }
+  if (matches.length > 1) {
+    throw new ApiError(422, 'AMBIGUOUS_LOCAL_TIME', 'That local time happens twice in the venue time zone because clocks move back. Choose another time.')
+  }
+  return DateTime.fromMillis(matches[0]!, { zone })
+}
+
 export function showtimeQueryBuilder() {
   return db.from('showtimes as s')
     .join('movies as m', 'm.id', 's.movie_id')

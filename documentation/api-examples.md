@@ -78,7 +78,7 @@ curl -X POST http://127.0.0.1:3333/reservations \
 curl -H "Authorization: Bearer $TOKEN" \
   'http://127.0.0.1:3333/recommendations?stationId=1'
 
-# Admin: create an event (admin token; offset required in startsAt)
+# Admin: create an event (admin token; offset required in startsAt for events)
 curl -X POST http://127.0.0.1:3333/admin/events \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
   -d '{"title":"Demo Marathon","description":"Fictional all-night program.","type":"marathon","venue":"Demo Hall","startsAt":"2030-02-25T19:00:00-06:00"}'

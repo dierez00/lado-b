@@ -455,45 +455,11 @@ class _BookingPageState extends State<BookingPage> {
                 ),
             ]
           else
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('SCREEN', style: TextStyle(letterSpacing: 2)),
-                  const SizedBox(height: 8),
-                  for (final group in rows.entries)
-                    Row(
-                      children: [
-                        SizedBox(width: 28, child: Text(group.key)),
-                        for (final seat in group.value)
-                          SizedBox(
-                            width: 52,
-                            height: 48,
-                            child: IconButton(
-                              key: ValueKey('seat-map-${seat.label}'),
-                              tooltip:
-                                  'Seat ${seat.label}, ${!seat.available
-                                      ? 'taken'
-                                      : _selected.contains(seat.id)
-                                      ? 'selected'
-                                      : 'available'}',
-                              onPressed: canSelect && seat.available
-                                  ? () => _toggle(seat)
-                                  : null,
-                              icon: Icon(
-                                !seat.available
-                                    ? Icons.close
-                                    : _selected.contains(seat.id)
-                                    ? Icons.check_circle
-                                    : Icons.event_seat_outlined,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                ],
-              ),
+            _SeatMap(
+              rows: rows,
+              selected: _selected,
+              enabled: canSelect,
+              onToggle: _toggle,
             ),
         ],
         const SizedBox(height: 16),
@@ -517,6 +483,134 @@ class _BookingPageState extends State<BookingPage> {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Seat grid. Each seat shows its own label, so no row-label column competes
+/// for width. Seats shrink to fit the screen down to [_minSeat]; if the widest
+/// row still does not fit, the map scrolls with a visible scrollbar and a
+/// text hint, and the seat list remains the alternative.
+class _SeatMap extends StatefulWidget {
+  const _SeatMap({
+    required this.rows,
+    required this.selected,
+    required this.enabled,
+    required this.onToggle,
+  });
+
+  final Map<String, List<CinemaSeat>> rows;
+  final Set<int> selected;
+  final bool enabled;
+  final ValueChanged<CinemaSeat> onToggle;
+
+  @override
+  State<_SeatMap> createState() => _SeatMapState();
+}
+
+class _SeatMapState extends State<_SeatMap> {
+  static const _minSeat = 44.0;
+  static const _maxSeat = 52.0;
+  static const _scrollSeat = 48.0;
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Widget _seat(CinemaSeat seat, double width) => SizedBox(
+    width: width,
+    height: 56,
+    child: IconButton(
+      key: ValueKey('seat-map-${seat.label}'),
+      padding: EdgeInsets.zero,
+      tooltip:
+          'Seat ${seat.label}, ${!seat.available
+              ? 'taken'
+              : widget.selected.contains(seat.id)
+              ? 'selected'
+              : 'available'}',
+      onPressed: widget.enabled && seat.available
+          ? () => widget.onToggle(seat)
+          : null,
+      icon: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            !seat.available
+                ? Icons.close
+                : widget.selected.contains(seat.id)
+                ? Icons.check_circle
+                : Icons.event_seat_outlined,
+          ),
+          ExcludeSemantics(
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.2,
+              child: Text(
+                seat.label,
+                maxLines: 1,
+                overflow: TextOverflow.clip,
+                style: const TextStyle(fontSize: 12, height: 1.1),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final widest = widget.rows.values.fold<int>(
+      1,
+      (most, row) => row.length > most ? row.length : most,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final fit = (constraints.maxWidth / widest).floorToDouble();
+        final fits = fit >= _minSeat;
+        final width = fits ? (fit > _maxSeat ? _maxSeat : fit) : _scrollSeat;
+        final grid = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final group in widget.rows.entries)
+              Row(
+                children: [for (final seat in group.value) _seat(seat, width)],
+              ),
+          ],
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('SCREEN', style: TextStyle(letterSpacing: 2)),
+            const SizedBox(height: 8),
+            if (fits)
+              grid
+            else ...[
+              Semantics(
+                liveRegion: true,
+                child: const Text(
+                  'Swipe sideways to reach every seat, or turn on Seat list.',
+                  key: ValueKey('seat-map-scroll-hint'),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Scrollbar(
+                controller: _scroll,
+                thumbVisibility: true,
+                child: SingleChildScrollView(
+                  controller: _scroll,
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: grid,
+                ),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }

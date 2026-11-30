@@ -45,8 +45,14 @@ The management write payloads use these fields:
   date derives its year; blank date with a supplied year is supported.
 - Event: `title`, `description`, `type`, `venue`, and `startsAt`.
 - Room: `cinemaId`, `name`, `rowCount` (1–12), and `seatsPerRow` (1–16).
-- Showtime: `movieId`, `roomId`, `startsAt`, and `published`. Event and screening
-  inputs require an explicit offset, for example `2030-02-25T19:00:00-06:00`.
+- Showtime: `movieId`, `roomId`, `startsAt`, and `published`. `startsAt` is
+  either a local wall-clock time without an offset, for example
+  `2030-02-25T19:00`, which is resolved in the selected room's cinema IANA time
+  zone, or an ISO time with an explicit offset, such as
+  `2030-02-25T19:00:00-06:00`. A local time that does not exist (clocks move
+  forward) is refused with `NONEXISTENT_LOCAL_TIME`; one that happens twice
+  (clocks move back) with `AMBIGUOUS_LOCAL_TIME`. The app sends local times.
+- Event `startsAt` requires an explicit offset (the app sends a UTC instant).
   A screening is unique per room and start instant; this is not a full
   overlapping-runtime schedule optimizer.
 

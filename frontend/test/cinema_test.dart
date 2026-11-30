@@ -247,6 +247,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Cinema management'), findsNothing);
+    expect(find.text('member@example.invalid'), findsOneWidget);
+    expect(find.byKey(const ValueKey('account-role')), findsOneWidget);
+    expect(find.text('Member'), findsOneWidget);
 
     final admin = await _start(
       tester,
@@ -291,5 +294,293 @@ void main() {
     expect(find.text('Event title'), findsOneWidget);
     expect(find.text('Event type'), findsOneWidget);
     expect(find.text('Save record'), findsOneWidget);
+  });
+
+  testWidgets('the profile names the administrator role', (tester) async {
+    _phone(tester);
+    final admin = await _start(
+      tester,
+      (request) async => switch (request.url.path) {
+        '/users/me' => _json({
+          'data': {..._account, 'role': 'admin', 'id': 43},
+        }),
+        '/genres' => _json({'data': []}),
+        _ => throw StateError('Unexpected route ${request.url.path}'),
+      },
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListView(
+            children: [
+              ProfileView(
+                session: admin.session,
+                catalog: CatalogRepository(admin.api),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Administrator'), findsOneWidget);
+    expect(find.text('Member'), findsNothing);
+  });
+
+  group('admin date and time pickers', () {
+    const cinemas = {
+      'data': [
+        {
+          'id': 3,
+          'name': 'Lumen Cinema',
+          'city': 'Monterrey',
+          'timeZone': 'America/Monterrey',
+          'rooms': [
+            {'id': 10, 'name': 'Auditorium 1'},
+          ],
+        },
+      ],
+    };
+
+    Future<void> openAdmin(
+      WidgetTester tester,
+      String section,
+      Map<String, Object> record,
+      List<http.Request> writes,
+    ) async {
+      _phone(tester);
+      final admin = await _start(tester, (request) async {
+        if (request.method != 'GET') {
+          writes.add(request);
+          return _json({'data': record});
+        }
+        return switch (request.url.path) {
+          '/users/me' => _json({
+            'data': {..._account, 'role': 'admin', 'id': 43},
+          }),
+          '/admin/summary' => _json({
+            'data': {
+              'movies': 1,
+              'events': 1,
+              'rooms': 1,
+              'showtimes': 1,
+              'reservations': 0,
+            },
+          }),
+          '/admin/showtimes' || '/admin/events' => _json({
+            'data': [record],
+            'meta': {'total': 1},
+          }),
+          '/admin/movies' => _json({
+            'data': [
+              {'id': 5, 'title': 'Signal at Midnight'},
+            ],
+            'meta': {'total': 1},
+          }),
+          '/cinemas' => _json(cinemas),
+          _ => throw StateError('Unexpected route ${request.url.path}'),
+        };
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AdminPage(
+            session: admin.session,
+            admin: AdminRepository(admin.api),
+            cinema: CinemaRepository(admin.api),
+            catalog: CatalogRepository(admin.api),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(section));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('editing a showtime keeps the venue-local wall clock', (
+      tester,
+    ) async {
+      final writes = <http.Request>[];
+      await openAdmin(tester, 'Showtimes', _showtime, writes);
+      await tester.tap(find.text('Signal at Midnight'));
+      await tester.pumpAndSettle();
+      expect(find.text('2030-06-05'), findsOneWidget);
+      expect(find.text('19:00'), findsOneWidget);
+      expect(
+        find.text('Time in the cinema time zone (America/Monterrey).'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('UTC offset'), findsNothing);
+
+      await tester.ensureVisible(find.text('Save record'));
+      await tester.tap(find.text('Save record'));
+      await tester.pumpAndSettle();
+      expect(writes.single.method, 'PATCH');
+      expect(writes.single.url.path, '/admin/showtimes/7');
+      expect(jsonDecode(writes.single.body), {
+        'movieId': 5,
+        'roomId': 10,
+        'startsAt': '2030-06-05T19:00',
+        'published': true,
+      });
+    });
+
+    testWidgets(
+      'a new showtime is chosen with pickers and sent without offset',
+      (tester) async {
+        final writes = <http.Request>[];
+        await openAdmin(tester, 'Showtimes', _showtime, writes);
+        await tester.tap(find.text('Add record'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Save record'));
+        await tester.pumpAndSettle();
+        expect(find.text('Choose Start date.'), findsOneWidget);
+        expect(writes, isEmpty);
+
+        await tester.tap(find.text('Movie'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Signal at Midnight').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Room'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Lumen Cinema · Auditorium 1').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(InkWell, 'Start date'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('OK'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(InkWell, 'Start time'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('OK'));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Save record'));
+        await tester.tap(find.text('Save record'));
+        await tester.pumpAndSettle();
+
+        final tomorrow = DateTime.now().add(const Duration(days: 1));
+        String two(int value) => value.toString().padLeft(2, '0');
+        expect(writes.single.method, 'POST');
+        expect(
+          jsonDecode(writes.single.body)['startsAt'],
+          '${tomorrow.year}-'
+          '${two(tomorrow.month)}-${two(tomorrow.day)}T19:00',
+        );
+      },
+    );
+
+    testWidgets('an event is edited in device time and sent as a UTC instant', (
+      tester,
+    ) async {
+      final writes = <http.Request>[];
+      const event = <String, Object>{
+        'id': 4,
+        'title': 'Midnight marathon',
+        'description': 'A fictional marathon.',
+        'type': 'marathon',
+        'venue': 'Lumen Cinema',
+        'startsAt': '2030-06-06T01:00:00.000Z',
+      };
+      await openAdmin(tester, 'Events', event, writes);
+      await tester.tap(find.text('Midnight marathon'));
+      await tester.pumpAndSettle();
+      final local = DateTime.parse('2030-06-06T01:00:00Z').toLocal();
+      String two(int value) => value.toString().padLeft(2, '0');
+      expect(
+        find.text('${local.year}-${two(local.month)}-${two(local.day)}'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('${two(local.hour)}:${two(local.minute)}'),
+        findsOneWidget,
+      );
+      expect(find.text('Time in this device time zone.'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Save record'));
+      await tester.tap(find.text('Save record'));
+      await tester.pumpAndSettle();
+      final sent = jsonDecode(writes.single.body)['startsAt'] as String;
+      expect(sent, endsWith('Z'));
+      expect(
+        DateTime.parse(sent)
+            .isAtSameMomentAs(DateTime.parse('2030-06-06T01:00:00Z')),
+        isTrue,
+      );
+    });
+  });
+
+  group('seat map at large text', () {
+    http.Response eightSeats() => _json({
+      'data': {
+        'seats': [
+          for (var n = 1; n <= 8; n++)
+            {
+              'id': 100 + n,
+              'row': 'A',
+              'number': n,
+              'label': 'A$n',
+              'available': true,
+            },
+        ],
+      },
+    });
+
+    Future<void> openMap(WidgetTester tester, double width) async {
+      tester.view.physicalSize = Size(width, 950);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final values = await _start(tester, (request) async {
+        return switch (request.url.path) {
+          '/users/me' => _json({'data': _account}),
+          '/showtimes/7/seats' => eightSeats(),
+          _ => throw StateError('Unexpected route ${request.url.path}'),
+        };
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BookingPage(
+            showtime: Showtime.fromJson(_showtime),
+            repository: CinemaRepository(values.api),
+            session: values.session,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('every seat is on screen when the row fits', (tester) async {
+      await openMap(tester, 411);
+      for (var n = 1; n <= 8; n++) {
+        final box = tester.getRect(find.byKey(ValueKey('seat-map-A$n')));
+        expect(box.left, greaterThanOrEqualTo(0));
+        expect(box.right, lessThanOrEqualTo(411));
+        expect(box.width, greaterThanOrEqualTo(44));
+        expect(box.height, greaterThanOrEqualTo(48));
+      }
+      expect(find.byKey(const ValueKey('seat-map-scroll-hint')), findsNothing);
+      expect(find.byTooltip('Seat A8, available'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a narrower phone shows a visible scroll hint and scrollbar', (
+      tester,
+    ) async {
+      await openMap(tester, 360);
+      expect(
+        find.byKey(const ValueKey('seat-map-scroll-hint')),
+        findsOneWidget,
+      );
+      expect(find.byType(Scrollbar), findsOneWidget);
+      final first = tester.getRect(find.byKey(const ValueKey('seat-map-A1')));
+      expect(first.width, greaterThanOrEqualTo(48));
+      await tester.ensureVisible(find.byKey(const ValueKey('seat-map-A8')));
+      await tester.pumpAndSettle();
+      final last = tester.getRect(find.byKey(const ValueKey('seat-map-A8')));
+      expect(last.right, lessThanOrEqualTo(360));
+      expect(find.text('Seat list'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }
