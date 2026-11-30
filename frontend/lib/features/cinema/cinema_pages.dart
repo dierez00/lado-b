@@ -99,8 +99,9 @@ class _ShowtimesPageState extends State<ShowtimesPage> {
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return TextButton(
-              onPressed: () =>
-                  setState(() => _cinemas = widget.repository.cinemas()),
+              onPressed: () => setState(() {
+                _cinemas = widget.repository.cinemas();
+              }),
               child: const Text('Retry cinema list'),
             );
           }
@@ -574,7 +575,9 @@ class _ReservationsPageState extends State<ReservationsPage> {
               if (snapshot.hasError) {
                 return _Retry(
                   label: 'Could not load reservations.',
-                  retry: () => setState(() => _items = _fetch()),
+                  retry: () => setState(() {
+                    _items = _fetch();
+                  }),
                 );
               }
               final data = snapshot.requireData;

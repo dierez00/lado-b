@@ -54,7 +54,9 @@ class _AdminPageState extends State<AdminPage> {
       ),
     );
     if (mounted && _hasAccess(widget.session, _owner)) {
-      setState(() => _summary = _load());
+      setState(() {
+        _summary = _load();
+      });
     }
   }
 
@@ -76,7 +78,9 @@ class _AdminPageState extends State<AdminPage> {
             if (snapshot.hasError) {
               return _AdminRetry(
                 snapshot.error,
-                () => setState(() => _summary = _load()),
+                () => setState(() {
+                  _summary = _load();
+                }),
               );
             }
             final totals = snapshot.requireData;
@@ -598,7 +602,9 @@ class _AdminEditState extends State<_AdminEdit> {
             if (snapshot.hasError) {
               return _AdminRetry(
                 snapshot.error,
-                () => setState(() => _options = _load()),
+                () => setState(() {
+                  _options = _load();
+                }),
               );
             }
             return Form(

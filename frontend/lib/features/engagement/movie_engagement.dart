@@ -79,7 +79,9 @@ class _MovieEngagementState extends State<MovieEngagement> {
         return null;
       });
       if (mounted && _owner == owner) {
-        setState(() => _favorite = Future.value(favorite));
+        setState(() {
+          _favorite = Future.value(favorite);
+        });
       }
     } on ApiFailure catch (failure) {
       if (mounted) {
@@ -131,7 +133,9 @@ class _MovieEngagementState extends State<MovieEngagement> {
           builder: (context, snapshot) {
             if (snapshot.hasError && _owner != null) {
               return OutlinedButton(
-                onPressed: () => setState(() => _favorite = _loadFavorite()),
+                onPressed: () => setState(() {
+                  _favorite = _loadFavorite();
+                }),
                 child: const Text('Retry favorite status'),
               );
             }
@@ -186,7 +190,9 @@ class _MovieEngagementState extends State<MovieEngagement> {
             final reviews = snapshot.data;
             if (reviews == null) {
               return TextButton(
-                onPressed: () => setState(() => _reviews = _loadReviews()),
+                onPressed: () => setState(() {
+                  _reviews = _loadReviews();
+                }),
                 child: const Text('Retry loading reviews'),
               );
             }

@@ -310,8 +310,9 @@ class _AccountFormState extends State<_AccountForm> {
                   )
                 else if (snapshot.hasError)
                   TextButton(
-                    onPressed: () =>
-                        setState(() => _genres = widget.catalog.genres()),
+                    onPressed: () => setState(() {
+                      _genres = widget.catalog.genres();
+                    }),
                     child: const Text('Retry loading genres'),
                   )
                 else if (genres?.isEmpty ?? true)

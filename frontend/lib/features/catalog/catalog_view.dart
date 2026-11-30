@@ -430,10 +430,9 @@ class _MovieDetailState extends State<MovieDetail> {
                   }
                   return Center(
                     child: TextButton(
-                      onPressed: () => setState(
-                        () =>
-                            _details = widget.repository.movie(widget.movieId),
-                      ),
+                      onPressed: () => setState(() {
+                        _details = widget.repository.movie(widget.movieId);
+                      }),
                       child: const Text('Retry loading details'),
                     ),
                   );
@@ -452,9 +451,9 @@ class _MovieDetailState extends State<MovieDetail> {
                       ),
                     if (snapshot.hasError)
                       TextButton(
-                        onPressed: () => setState(
-                          () => _details = widget.repository.movie(movie.id),
-                        ),
+                        onPressed: () => setState(() {
+                          _details = widget.repository.movie(movie.id);
+                        }),
                         child: const Text('Retry loading details'),
                       ),
                     const SizedBox(height: 12),

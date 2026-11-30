@@ -182,6 +182,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(added, isTrue);
     expect(find.text('Remove from favorites'), findsOneWidget);
+    expect(find.text('The favorite could not be updated.'), findsNothing);
   });
 
   testWidgets('an inbox item is marked read before opening its public event', (

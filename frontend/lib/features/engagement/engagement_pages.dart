@@ -70,9 +70,9 @@ class _EventDetailState extends State<EventDetail> {
         if (event == null) {
           return _Retry(
             error: snapshot.error,
-            retry: () => setState(
-              () => _event = widget.repository.event(widget.eventId),
-            ),
+            retry: () => setState(() {
+              _event = widget.repository.event(widget.eventId);
+            }),
           );
         }
         return ListView(
