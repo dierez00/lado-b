@@ -1,0 +1,9 @@
+# Local environment and build products
+.env
+.env.*
+!.env.example
+.DS_Store
+coverage/
+backend/node_modules/
+backend/build/
+backend/.adonisjs/

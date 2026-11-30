@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <title>LADO B record-groove mark</title>
+  <rect width="128" height="128" fill="#140E1D"/>
+  <g fill="none" stroke="#EF83AD" stroke-width="8" stroke-linecap="round">
+    <path d="M101.2 42.5 A43 43 0 1 1 70.7 21.5"/>
+    <circle cx="64" cy="64" r="23"/>
+    <path d="m77 56 28-31"/>
+  </g>
+</svg>

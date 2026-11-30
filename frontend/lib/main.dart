@@ -1,0 +1,57 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart';
+
+import 'app.dart';
+import 'core/network/api_origin.dart';
+import 'features/readiness/health_repository.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks([
+      'Barlow Condensed',
+    ], await rootBundle.loadString('assets/fonts/OFL-Barlow.txt'));
+    yield LicenseEntryWithLineBreaks([
+      'Source Sans 3',
+    ], await rootBundle.loadString('assets/fonts/OFL-SourceSans3.txt'));
+  });
+  runApp(const _EntryPoint());
+}
+
+class _EntryPoint extends StatefulWidget {
+  const _EntryPoint();
+
+  @override
+  State<_EntryPoint> createState() => _EntryPointState();
+}
+
+class _EntryPointState extends State<_EntryPoint> {
+  final _httpClient = http.Client();
+  late final _repository = HttpHealthRepository(_httpClient, _apiOrigin());
+
+  Uri? _apiOrigin() {
+    const configured = String.fromEnvironment('API_BASE_URL');
+    if (configured.isNotEmpty) {
+      return parseApiOrigin(configured, allowHttp: kDebugMode);
+    }
+    if (!kDebugMode) return null;
+
+    final host = defaultTargetPlatform == TargetPlatform.android
+        ? '10.0.2.2'
+        : '127.0.0.1';
+    return Uri.http('$host:3333');
+  }
+
+  @override
+  void dispose() {
+    _httpClient.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LadoBApp(healthRepository: _repository);
+  }
+}

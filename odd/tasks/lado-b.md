@@ -1,0 +1,30 @@
+# LADO B implementation
+
+## Objective
+
+Deliver the UTD Unit III mobile cinema project: a Flutter client, an AdonisJS 6 API and MySQL, with all 20 core requirements, scripted ON AIR discovery, and the team's candidate PLUS, YOUR FREQUENCY. Course approval, team size and deadline remain to be confirmed. Build from the accepted plan in the chat; no payment, commercial ticketing, push service or live radio.
+
+## Delivery rules
+
+- Work locally on `feat/lado-b`; no remote delivery is requested. Forecast: well above 400 authored lines; ask once about the chained PR strategy before the first commit. The threshold does not change implementation or test scope.
+- Effective TDD: no existing project or session TDD configuration was found at kickoff; ordinary verification applies. Backend commands: `npm run typecheck`, `npm test`, `npm run build`; frontend commands: `flutter analyze`, `flutter test`. Verify database flows against MySQL, not SQLite.
+- Normalize, verify and document each behavior before checking it off. Only observed test results count. Local receipt-driven review is off per `gentle-ai review mode status`.
+- User-facing UI and technical artifacts are English. Do not commit credentials, pretend academic approval, or imply mock assets are cleared.
+
+## Work units
+
+- [ ] **LB-01 — Foundations.** AdonisJS 6 and Flutter scaffolds, MySQL migration and readiness, local environment template, CI, English theme/app shell, first ERD and API examples. Acceptance: backend and database start locally; a Flutter integration harness demonstrates the response; verify the device run separately if no supported device is available.
+- [ ] **LB-02 — Accounts and catalog.** Opaque session lifecycle, profile and preference editing, local movie IDs, TMDB import, catalog, genre/year/title search, countdown and detail. Acceptance: signed-in device flow with persisted profile and catalog data; negative auth and import fixture tests.
+- [ ] **LB-03 — Engagement and events.** Favorites, reviews, simulated events and release/event inbox. Acceptance: reload preserves data, private data is scoped, publishing does not duplicate notifications.
+- [ ] **LB-04 — Cinema and admin.** Cinema, rooms, date-based showtimes, seat selection, atomic simulated booking, and role-protected management screens. Acceptance: admin can manage all four resource types; regular users cannot; concurrent and mixed-seat tests prove database integrity.
+- [ ] **LB-05 — Radio and recommendations.** Three scripted themed stations, original or cleared audio, soundtrack links, explainable ranking, station-filtered recommendations. Acceptance: working playback and fallback; two profiles give materially different results. Instructor confirmation gates claiming the PLUS for grading.
+- [ ] **LB-06 — QA and delivery evidence.** Device regression, clean install, API examples, test reports, setup/manual, updated ERD, requirement traceability, and rehearsal. Acceptance: no blocking mandatory-flow defects; externally owned approvals and real-device/team evidence are recorded honestly.
+
+## Progress and recovery
+
+- LB-01 source is implemented locally and intentionally uncommitted. Confirm the chain strategy before the first commit. No remote changes were made. The starter repository had no previous code or project-specific registry.
+- LB-01 observed: Node 22.22.3 `npm ci`, `npm run typecheck`, `npm test` (1/1), `npm run build`; MySQL 8.4.13 migration, 503 before migration and 200 afterward; Flutter 3.50.1 analysis and 7/7 tests; the Dart smoke tool reached the compiled API through the mobile HTTP repository. Independent readback reproduced the analyzer, 7 tests, typecheck and live readiness.
+- LB-01 pending: Android/iOS device and hosted GitHub CI were not run; Android release signing requires non-debug configuration for distribution. The local disposable test services were stopped after verification.
+- LB-01 rollback scope: root setup files, backend and frontend scaffolds, initial CI, and foundation documentation. No existing project code was replaced.
+- Next work unit after the foundation commit: LB-02 (accounts and catalog).
+- The Engram mirror topic is `odd/lado-b/tasks`; recreate neither tracker nor scope on resume.
