@@ -1,16 +1,33 @@
 import 'dart:async';
 
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/theme/lado_b_theme.dart';
+import 'features/accounts/account_repository.dart';
+import 'features/accounts/profile_view.dart';
+import 'features/accounts/session_controller.dart';
+import 'features/accounts/session_store.dart';
+import 'features/catalog/catalog_controller.dart';
+import 'features/catalog/catalog_repository.dart';
+import 'features/catalog/catalog_view.dart';
 import 'features/readiness/health_controller.dart';
 import 'features/readiness/health_repository.dart';
 import 'shared/brand_mark.dart';
 
 class LadoBApp extends StatelessWidget {
-  const LadoBApp({super.key, required this.healthRepository});
+  const LadoBApp({
+    super.key,
+    required this.healthRepository,
+    this.accounts,
+    this.sessionStore,
+    this.catalog,
+  });
 
   final HealthRepository healthRepository;
+  final AccountRepository? accounts;
+  final SessionStore? sessionStore;
+  final CatalogRepository? catalog;
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +35,12 @@ class LadoBApp extends StatelessWidget {
       title: 'LADO B',
       debugShowCheckedModeBanner: false,
       theme: ladoBTheme(),
-      home: _Shell(healthRepository: healthRepository),
+      home: _Shell(
+        healthRepository: healthRepository,
+        accounts: accounts,
+        sessionStore: sessionStore,
+        catalog: catalog,
+      ),
     );
   }
 }
@@ -54,8 +76,17 @@ enum _Destination {
 }
 
 class _Shell extends StatefulWidget {
-  const _Shell({required this.healthRepository});
+  const _Shell({
+    required this.healthRepository,
+    required this.accounts,
+    required this.sessionStore,
+    required this.catalog,
+  });
+
   final HealthRepository healthRepository;
+  final AccountRepository? accounts;
+  final SessionStore? sessionStore;
+  final CatalogRepository? catalog;
 
   @override
   State<_Shell> createState() => _ShellState();
@@ -63,6 +94,8 @@ class _Shell extends StatefulWidget {
 
 class _ShellState extends State<_Shell> {
   late final HealthController _health;
+  late final CatalogController? _catalog;
+  late final SessionController? _session;
   _Destination _selected = _Destination.home;
 
   @override
@@ -70,11 +103,21 @@ class _ShellState extends State<_Shell> {
     super.initState();
     _health = HealthController(widget.healthRepository);
     unawaited(_health.refresh());
+    final catalog = widget.catalog;
+    _catalog = catalog == null ? null : CatalogController(catalog);
+    final accounts = widget.accounts;
+    final store = widget.sessionStore;
+    _session = accounts == null || store == null
+        ? null
+        : SessionController(accounts, store);
+    if (_session case final session?) unawaited(session.restore());
   }
 
   @override
   void dispose() {
     _health.dispose();
+    _catalog?.dispose();
+    _session?.dispose();
     super.dispose();
   }
 
@@ -109,9 +152,8 @@ class _ShellState extends State<_Shell> {
               IconButton(
                 tooltip: 'Credits and licenses',
                 icon: const Icon(Icons.info_outline),
-                onPressed: () => showLicensePage(
-                  context: context,
-                  applicationName: 'LADO B',
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const _Credits()),
                 ),
               ),
             ],
@@ -157,12 +199,7 @@ class _ShellState extends State<_Shell> {
                       constraints: const BoxConstraints(maxWidth: 640),
                       child: ListView(
                         padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-                        children: [
-                          if (_selected == _Destination.home)
-                            _Home(health: _health)
-                          else
-                            _Preview(destination: _selected),
-                        ],
+                        children: [_destination()],
                       ),
                     ),
                   ),
@@ -174,11 +211,75 @@ class _ShellState extends State<_Shell> {
       },
     );
   }
+
+  Widget _destination() {
+    final catalog = widget.catalog;
+    return switch (_selected) {
+      _Destination.home => _Home(
+        health: _health,
+        onBrowse: catalog == null
+            ? null
+            : () => _select(_Destination.movies.index),
+        onProfile: _session == null
+            ? null
+            : () => _select(_Destination.profile.index),
+      ),
+      _Destination.movies when _catalog != null && catalog != null =>
+        CatalogView(controller: _catalog, repository: catalog),
+      _Destination.profile when _session != null && catalog != null =>
+        ProfileView(session: _session, catalog: catalog),
+      _ => _Preview(destination: _selected),
+    };
+  }
+}
+
+class _Credits extends StatelessWidget {
+  const _Credits();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Credits')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Text('LADO B', style: Theme.of(context).textTheme.headlineMedium),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: SvgPicture.asset(
+                'assets/credits/tmdb.svg',
+                width: 100,
+                semanticsLabel: 'The Movie Database (TMDB)',
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'This product uses the TMDB API but is not endorsed or certified by TMDB.',
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'The local demonstration catalog contains fictional movies.',
+            ),
+            const SizedBox(height: 16),
+            OutlinedButton(
+              onPressed: () =>
+                  showLicensePage(context: context, applicationName: 'LADO B'),
+              child: const Text('Open source licenses'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _Home extends StatelessWidget {
-  const _Home({required this.health});
+  const _Home({required this.health, this.onBrowse, this.onProfile});
   final HealthController health;
+  final VoidCallback? onBrowse;
+  final VoidCallback? onProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -200,7 +301,7 @@ class _Home extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'FOUNDATION PREVIEW',
+                  onBrowse == null ? 'FOUNDATION PREVIEW' : 'CINEMA DISCOVERY',
                   style: text.labelLarge?.copyWith(
                     letterSpacing: 2,
                     color: LadoBColors.accent,
@@ -216,7 +317,7 @@ class _Home extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Discover a film through its music, find what is showing, and choose your seat.',
+                  'Explore the film archive and find your next release.',
                   style: text.bodyLarge?.copyWith(color: LadoBColors.muted),
                 ),
                 const SizedBox(height: 20),
@@ -225,6 +326,24 @@ class _Home extends StatelessWidget {
             ),
           ),
         ),
+        if (onBrowse != null) ...[
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton(
+                onPressed: onBrowse,
+                child: const Text('Browse movies'),
+              ),
+              if (onProfile != null)
+                OutlinedButton(
+                  onPressed: onProfile,
+                  child: const Text('Open profile'),
+                ),
+            ],
+          ),
+        ],
         const SizedBox(height: 24),
         Semantics(
           header: true,

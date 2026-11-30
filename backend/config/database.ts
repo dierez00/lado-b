@@ -8,6 +8,7 @@ const connection = {
   user: env.get('DB_USER'),
   password: env.get('DB_PASSWORD'),
   database: env.get('DB_DATABASE'),
+  dateStrings: ['DATE'],
   connectTimeout: 2000,
 } satisfies ConnectionOptions
 

@@ -26,5 +26,10 @@ Deliver the UTD Unit III mobile cinema project: a Flutter client, an AdonisJS 6 
 - LB-01 observed: Node 22.22.3 `npm ci`, `npm run typecheck`, `npm test` (1/1), `npm run build`; MySQL 8.4.13 migration, 503 before migration and 200 afterward; Flutter 3.50.1 analysis and 7/7 tests; the Dart smoke tool reached the compiled API through the mobile HTTP repository. Independent readback reproduced the analyzer, 7 tests, typecheck and live readiness.
 - LB-01 pending: Android/iOS device and hosted GitHub CI were not run; Android release signing requires non-debug configuration for distribution. The local disposable test services were stopped after verification.
 - LB-01 rollback scope: root setup files, backend and frontend scaffolds, initial CI, and foundation documentation. No existing project code was replaced.
-- Next work unit after the foundation commit: LB-02 (accounts and catalog).
+- The Git index preserves the LB-01 baseline; do not stage LB-02 with it. No commit has been made while the delivery topology is unresolved.
+- LB-02 source is implemented and independently verified locally; it remains unstaged. The LB-01 staged tree was verified unchanged (`837fa4d930fa6b2a2a7a05327aed318a906f3108`). No Git remote or commit was created.
+- LB-02 proof: `npm ci`, type check, migration and idempotent fictional seed, Japa 5/5 on MySQL 8.4.13, production build, Flutter lockfile/format/analyze and 11/11 tests. The Dart host harness used the actual mobile repositories against the compiled API to verify registration, sign-in, profile/genre persistence, search/detail/upcoming, and logout. Local disposable test services were stopped.
+- LB-02 pending: native mobile and secure-storage evidence, hosted CI, and live TMDB import with an authorized token. Import was exercised with fixtures only. Now Showing is intentionally empty until LB-04 publishes local screenings.
+- LB-02 rollback boundary: unstaged account/catalog UI and API code, local catalog and auth migrations, optional TMDB importer, related dependencies, and account/catalog docs; keep the staged LB-01 baseline intact.
+- Next source work unit: LB-03 (favorites, reviews, events, and in-app notifications). Commits remain pending the delivery topology decision.
 - The Engram mirror topic is `odd/lado-b/tasks`; recreate neither tracker nor scope on resume.

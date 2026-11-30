@@ -1,6 +1,6 @@
 # Foundation architecture and API
 
-The implemented slice is **Flutter UI → Dart HTTP readiness repository →
+The LB-01 snapshot verified **Flutter UI → Dart HTTP readiness repository →
 AdonisJS 6 → Lucid → MySQL**. The only functional public operation is
 `GET /health`. The other mobile tabs explicitly identify themselves as previews.
 
@@ -27,9 +27,7 @@ erDiagram
   }
 ```
 
-The table is intentionally empty in this phase. Registration and password
-hashing are not implemented. The future account flow must normalize email
-and assign the default `member` role server-side.
+The LB-01 table was intentionally empty. LB-02 adds registration and password hashing without changing this baseline schema.
 
 ## Health request
 
@@ -47,8 +45,7 @@ Accept: application/json
 
 A runnable request is available in the [Postman collection](postman/lado-b-foundation.postman_collection.json).
 
-As of the foundation, there are no auth, catalog, booking, radio, or
-recommendation endpoints. Their planned contracts are not executable evidence.
+This page describes the LB-01 boundary. See the [accounts and catalog contract](accounts-catalog.md) for routes introduced by LB-02.
 
 ## Evidence to record
 

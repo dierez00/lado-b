@@ -1,0 +1,100 @@
+# Accounts and film catalog
+
+Guests can search the archive, browse upcoming releases and open film details.
+Members can create accounts, sign in and out, and save their own display name
+and preferred genres. Now Showing remains empty until the cinema slice adds
+published local screenings.
+
+Run the catalog seed in the [project setup](../README.md) to explore the app
+without a TMDB token. The data and titles are fictional. The app labels missing
+posters, trailers, classifications, and dates rather than inventing them.
+
+## API contract
+
+Successful requests return `data`, with `meta: {page, perPage, total}` on paginated
+movie shelves. Errors return `error: {code, message, details?}`. Only auth entry
+points return raw tokens; auth and profile responses use `Cache-Control: no-store`.
+
+| Access and operation | Contract |
+| --- | --- |
+| `POST /auth/register` | `{email, displayName, password}` → 201 `{data: {account, token}}`. Password length 12–128. Email trimmed and lowercased; existing account returns 409. The role is always `member`. |
+| `POST /auth/login` | `{email, password}` → 200 with the same session shape; incorrect password and absent account both receive the same 401. |
+| `POST /auth/logout` | Bearer token required; 204 revokes only that token. |
+| `GET /users/me` | Bearer token required; 200 `{data: {id, displayName, email, role, preferredGenreIds}}`. |
+| `PATCH /users/me` | Bearer token required; send optional `displayName` and `preferredGenreIds`. A supplied list replaces preferences; an empty list clears them. Duplicates collapse; unknown genres return 422 and do not commit any profile changes. |
+| `GET /genres` | Public list of internal genre IDs and names. |
+| `GET /movies/search` | Public archive; combines literal partial `q`, exact `year`, and `genreId` when supplied. |
+| `GET /movies/upcoming` | Same filters. Only dated films after today's calendar date in Mexico City. Default order is earliest release. |
+| `GET /movies` | Now Showing. An empty page is intentional until the cinema schedule exists. |
+| `GET /movies/:id` | Public movie detail by local ID; unknown local ID returns 404. |
+
+Movie lists accept `page` (default 1), `perPage` (default 20, max 50), and
+`sort=popularity\|release\|rating`. Search defaults to popularity. The service
+breaks sort ties by local ID. A release-date sort puts unknown dates last.
+Movies expose `id`, `title`, `source` (`local` or `tmdb`), `genres`, and nullable
+`synopsis`, `classification`, `runtimeMinutes`, `releaseDate` (ISO date),
+`releaseYear`, `posterUrl`, `trailerUrl`, `catalogRating`, and
+`daysUntilRelease`. The countdown is zero for today and past release dates;
+an unknown date returns null.
+
+The [Postman collection](postman/lado-b-accounts-catalog.postman_collection.json)
+includes public reads and templates for accounts. Set a disposable email,
+password and bearer token in local Postman variables; do not export real values.
+
+## Security and persistence
+
+- AdonisJS Auth verifies Scrypt-hashed passwords and stores only hashes of
+  opaque tokens. Access tokens last seven days. Registration and login are
+  throttled at eight and twelve requests per minute respectively, per address
+  in the single API process. Use a shared limit store and trusted proxy
+  configuration if deploying multiple processes behind a proxy.
+- Flutter stores tokens using Keychain or Android secure storage, scoped
+  to the configured API origin. It drops expired tokens after a 401,
+  preserves them during transient restore failures, and requests server-side
+  revocation before clearing a still-valid session. Mobile release builds
+  require HTTPS. Android secure storage requires API 24+.
+- `auth_access_tokens` belongs to `users`; the `user_preferences` composite
+  key enforces one row per user/genre. `movie_genres` joins internal IDs.
+  `movies.tmdb_id` is nullable and unique; it is not exposed as the movie ID
+  in the client or its API. The service reads catalog requests from MySQL.
+
+## Optional TMDB import
+
+Set an authorized bearer token as `TMDB_TOKEN` in the protected backend
+environment. Then pass one to 20 positive TMDB IDs to the Ace command:
+
+```sh
+cd backend
+node ace tmdb:import 550 278
+```
+
+This example documents the command; a live import is not required to run
+the fictional demo. The importer only performs this operation when explicitly
+invoked. A failing film does not stop the rest of the batch and the command
+exits nonzero if any film failed. Reimporting preserves the local movie ID,
+refreshes source metadata, and replaces the film's genre associations
+transactionally. A validated response prefers Mexico theatrical then limited
+release dates and never borrows another country's certification. It presents
+only an official YouTube trailer when available. The app does not send TMDB
+credentials or query the TMDB API directly.
+
+Credits use TMDB's [approved Alt short logo](https://www.themoviedb.org/about/logos-attribution)
+and its non-endorsement notice. The original logo asset is bundled unmodified.
+
+## Verification
+
+Use MySQL for the API tests, not an in-memory substitute. Tests cover registration,
+hash and token storage, invalid credentials, rate limiting, authorization and
+revocation, preferences, combined filters, future countdown, and TMDB fixture
+ingestion and reimport. The live Dart script exercises the mobile repositories
+against the seeded API; it does not prove device secure storage or a native APK.
+No actual TMDB API request or mobile device run is recorded for this slice.
+
+### Local results
+
+- Backend: clean install, type check, and production build passed. All five API
+  tests passed against disposable MySQL 8.4.13. Migration and fictional seed
+  succeeded.
+- Frontend: lockfile check, format check, analyzer, and 11 Flutter tests passed.
+- The local Dart smoke test reached the compiled API and verified registration,
+  a persisted profile and genre, seeded archive/detail/countdown, and revocation.

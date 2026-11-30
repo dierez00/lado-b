@@ -4,7 +4,11 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
+import 'core/network/api_client.dart';
 import 'core/network/api_origin.dart';
+import 'features/accounts/account_repository.dart';
+import 'features/accounts/session_store.dart';
+import 'features/catalog/catalog_repository.dart';
 import 'features/readiness/health_repository.dart';
 
 void main() {
@@ -29,7 +33,12 @@ class _EntryPoint extends StatefulWidget {
 
 class _EntryPointState extends State<_EntryPoint> {
   final _httpClient = http.Client();
-  late final _repository = HttpHealthRepository(_httpClient, _apiOrigin());
+  late final _origin = _apiOrigin();
+  late final _repository = HttpHealthRepository(_httpClient, _origin);
+  late final _api = ApiClient(_httpClient, _origin);
+  late final _accounts = AccountRepository(_api);
+  late final _catalog = CatalogRepository(_api);
+  late final _sessionStore = SecureSessionStore(_origin);
 
   Uri? _apiOrigin() {
     const configured = String.fromEnvironment('API_BASE_URL');
@@ -52,6 +61,11 @@ class _EntryPointState extends State<_EntryPoint> {
 
   @override
   Widget build(BuildContext context) {
-    return LadoBApp(healthRepository: _repository);
+    return LadoBApp(
+      healthRepository: _repository,
+      accounts: _accounts,
+      sessionStore: _sessionStore,
+      catalog: _catalog,
+    );
   }
 }
