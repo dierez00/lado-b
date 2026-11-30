@@ -11,6 +11,10 @@ import 'features/accounts/session_store.dart';
 import 'features/catalog/catalog_controller.dart';
 import 'features/catalog/catalog_repository.dart';
 import 'features/catalog/catalog_view.dart';
+import 'features/cinema/admin_pages.dart';
+import 'features/cinema/admin_repository.dart';
+import 'features/cinema/cinema_pages.dart';
+import 'features/cinema/cinema_repository.dart';
 import 'features/engagement/engagement_pages.dart';
 import 'features/engagement/engagement_repository.dart';
 import 'features/readiness/health_controller.dart';
@@ -25,6 +29,8 @@ class LadoBApp extends StatelessWidget {
     this.sessionStore,
     this.catalog,
     this.engagement,
+    this.cinema,
+    this.admin,
   });
 
   final HealthRepository healthRepository;
@@ -32,6 +38,8 @@ class LadoBApp extends StatelessWidget {
   final SessionStore? sessionStore;
   final CatalogRepository? catalog;
   final EngagementRepository? engagement;
+  final CinemaRepository? cinema;
+  final AdminRepository? admin;
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +53,8 @@ class LadoBApp extends StatelessWidget {
         sessionStore: sessionStore,
         catalog: catalog,
         engagement: engagement,
+        cinema: cinema,
+        admin: admin,
       ),
     );
   }
@@ -87,6 +97,8 @@ class _Shell extends StatefulWidget {
     required this.sessionStore,
     required this.catalog,
     required this.engagement,
+    required this.cinema,
+    required this.admin,
   });
 
   final HealthRepository healthRepository;
@@ -94,6 +106,8 @@ class _Shell extends StatefulWidget {
   final SessionStore? sessionStore;
   final CatalogRepository? catalog;
   final EngagementRepository? engagement;
+  final CinemaRepository? cinema;
+  final AdminRepository? admin;
 
   @override
   State<_Shell> createState() => _ShellState();
@@ -239,6 +253,7 @@ class _ShellState extends State<_Shell> {
           session: session,
           repository: engagement,
           catalog: catalog,
+          cinema: widget.cinema,
         ),
       ),
     );
@@ -248,6 +263,8 @@ class _ShellState extends State<_Shell> {
     final catalog = widget.catalog;
     final engagement = widget.engagement;
     final session = _session;
+    final cinema = widget.cinema;
+    final admin = widget.admin;
     return switch (_selected) {
       _Destination.home => _Home(
         health: _health,
@@ -271,11 +288,32 @@ class _ShellState extends State<_Shell> {
           repository: catalog,
           engagement: engagement,
           session: session,
+          cinema: cinema,
         ),
       _Destination.profile when session != null && catalog != null =>
         ProfileView(
           session: session,
           catalog: catalog,
+          onReservations: cinema == null
+              ? null
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        ReservationsPage(session: session, repository: cinema),
+                  ),
+                ),
+          onAdmin: cinema == null || admin == null
+              ? null
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => AdminPage(
+                      session: session,
+                      admin: admin,
+                      cinema: cinema,
+                      catalog: catalog,
+                    ),
+                  ),
+                ),
           onFavorites: engagement == null
               ? null
               : () => Navigator.of(context).push(
@@ -284,6 +322,7 @@ class _ShellState extends State<_Shell> {
                       session: session,
                       repository: engagement,
                       catalog: catalog,
+                      cinema: cinema,
                     ),
                   ),
                 ),

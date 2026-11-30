@@ -99,9 +99,19 @@ export async function fetchTmdbDetails(id: number, token: string, request: typeo
 export async function importTmdbMovie(id: number, fetchMovie: (id: number) => Promise<unknown>) {
   const result = mapTmdbMovie(await fetchMovie(id), id)
   return db.transaction(async (trx) => {
-    await trx.knexQuery().table('movies').insert(result.movie).onConflict('tmdb_id')
-      .merge({ ...result.movie, updated_at: trx.knexClient.fn.now() })
-    const film = await trx.from('movies').where('tmdb_id', id).select('id').firstOrFail()
+    // Resolve concurrent first imports without changing the existing release fields.
+    await trx.knexQuery().table('movies').insert(result.movie).onConflict('tmdb_id').merge(['tmdb_id'])
+    const film = await trx.from('movies').where('tmdb_id', id)
+      .select('id', 'release_date', 'release_year').forUpdate().firstOrFail()
+    // Scheduling locks the same movie. Do not lock showtime rows here: an
+    // administrative edit may already hold one while waiting for the movie.
+    const scheduled = await trx.from('showtimes').where('movie_id', film.id).select('id').first()
+    const releaseDate = scheduled ? film.release_date as string | null : result.movie.release_date
+    const releaseYear = scheduled ? film.release_year as number | null : result.movie.release_year
+    await trx.knexQuery().table('movies').where('id', film.id).update({
+      ...result.movie, release_date: releaseDate, release_year: releaseYear,
+      updated_at: trx.knexClient.fn.now(),
+    })
 
     const genreIds = new Set<number>()
     for (const genre of result.genres) {
@@ -130,7 +140,7 @@ export async function importTmdbMovie(id: number, fetchMovie: (id: number) => Pr
       })))
     }
     const today = catalogToday().toISODate()!
-    const future = result.movie.release_date !== null && result.movie.release_date > today
+    const future = releaseDate !== null && releaseDate > today
     await syncAnnouncement(trx, 'release', Number(film.id), future ? result.movie.title : null)
     return Number(film.id)
   })

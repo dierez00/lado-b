@@ -5,6 +5,7 @@ import '../../core/theme/lado_b_theme.dart';
 import '../accounts/session_controller.dart';
 import '../catalog/catalog_repository.dart';
 import '../catalog/catalog_view.dart';
+import '../cinema/cinema_repository.dart';
 import 'engagement_repository.dart';
 
 class EventsPage extends StatelessWidget {
@@ -113,10 +114,12 @@ class FavoritesPage extends StatefulWidget {
     required this.session,
     required this.repository,
     required this.catalog,
+    this.cinema,
   });
   final SessionController session;
   final EngagementRepository repository;
   final CatalogRepository catalog;
+  final CinemaRepository? cinema;
 
   @override
   State<FavoritesPage> createState() => _FavoritesPageState();
@@ -135,6 +138,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
           repository: widget.catalog,
           engagement: widget.repository,
           session: widget.session,
+          cinema: widget.cinema,
         ),
       ),
     );
@@ -172,10 +176,12 @@ class InboxPage extends StatefulWidget {
     required this.session,
     required this.repository,
     required this.catalog,
+    this.cinema,
   });
   final SessionController session;
   final EngagementRepository repository;
   final CatalogRepository catalog;
+  final CinemaRepository? cinema;
 
   @override
   State<InboxPage> createState() => _InboxPageState();
@@ -209,6 +215,7 @@ class _InboxPageState extends State<InboxPage> {
                   repository: widget.catalog,
                   engagement: widget.repository,
                   session: widget.session,
+                  cinema: widget.cinema,
                 ),
         ),
       );

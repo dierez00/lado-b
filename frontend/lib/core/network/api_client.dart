@@ -4,10 +4,11 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class ApiFailure implements Exception {
-  const ApiFailure(this.message, {this.statusCode});
+  const ApiFailure(this.message, {this.statusCode, this.code});
 
   final String message;
   final int? statusCode;
+  final String? code;
 
   bool get unauthorized => statusCode == 401;
 }
@@ -60,7 +61,15 @@ class ApiClient {
           {'error': {'message': final String message}} => message,
           _ => 'The cinema service could not complete the request.',
         };
-        throw ApiFailure(serverMessage, statusCode: response.statusCode);
+        final serverCode = switch (decoded) {
+          {'error': {'code': final String code}} => code,
+          _ => null,
+        };
+        throw ApiFailure(
+          serverMessage,
+          statusCode: response.statusCode,
+          code: serverCode,
+        );
       }
       if (response.statusCode < 200 ||
           response.statusCode >= 300 ||

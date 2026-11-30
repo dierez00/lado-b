@@ -2,8 +2,7 @@
 
 Guests can search the archive, browse upcoming releases and open film details.
 Members can create accounts, sign in and out, and save their own display name
-and preferred genres. Now Showing remains empty until the cinema slice adds
-published local screenings.
+and preferred genres. Now Showing includes released films with a future published local screening.
 
 Run the catalog seed in the [project setup](../README.md) to explore the app
 without a TMDB token. The data and titles are fictional. The app labels missing
@@ -25,7 +24,7 @@ points return raw tokens; auth and profile responses use `Cache-Control: no-stor
 | `GET /genres` | Public list of internal genre IDs and names. |
 | `GET /movies/search` | Public archive; combines literal partial `q`, exact `year`, and `genreId` when supplied. |
 | `GET /movies/upcoming` | Same filters. Only dated films after today's calendar date in Mexico City. Default order is earliest release. |
-| `GET /movies` | Now Showing. An empty page is intentional until the cinema schedule exists. |
+| `GET /movies` | Now Showing: already released films with at least one future published local screening. |
 | `GET /movies/:id` | Public movie detail by local ID; unknown local ID returns 404. |
 
 Movie lists accept `page` (default 1), `perPage` (default 20, max 50), and
@@ -75,7 +74,8 @@ exits nonzero if any film failed. Reimporting preserves the local movie ID,
 refreshes source metadata, and replaces the film's genre associations
 transactionally. A validated response prefers Mexico theatrical then limited
 release dates and never borrows another country's certification. It presents
-only an official YouTube trailer when available. The app does not send TMDB
+only an official YouTube trailer when available. A scheduled film keeps its
+local release date and year on reimport while other metadata refreshes. The app does not send TMDB
 credentials or query the TMDB API directly.
 
 Credits use TMDB's [approved Alt short logo](https://www.themoviedb.org/about/logos-attribution)

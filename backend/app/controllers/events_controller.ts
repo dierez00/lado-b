@@ -1,6 +1,8 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
+import { offsetDateTime, utcSql } from '../services/cinema.js'
+import { requireAdmin } from './admin_controller.js'
 import { ApiError, isDuplicate } from '../exceptions/api_error.js'
 import { syncAnnouncement } from '../services/announcements.js'
 import { eventValidator, pageValidator, type eventTypes } from '../validators/engagement.js'
@@ -31,18 +33,15 @@ export default class EventsController {
     return { data: serialize(item) }
   }
 
-  async create({ auth, request, response }: HttpContext) {
-    const user = await auth.authenticate()
-    if (user.role !== 'admin') throw new ApiError(403, 'FORBIDDEN', 'Only an administrator can publish events.')
+  async create(ctx: HttpContext) {
+    await requireAdmin(ctx)
+    const { request, response } = ctx
     const input = await eventValidator.validate(request.body())
-    const startsAt = DateTime.fromISO(input.startsAt, { setZone: true })
-    if (!/T\d\d:\d\d(?::\d\d(?:\.\d{1,3})?)?(?:Z|[+-]\d\d:\d\d)$/.test(input.startsAt) || !startsAt.isValid || Math.abs(startsAt.offset) > 14 * 60 || startsAt.toUTC().year < 2000 || startsAt.toUTC().year > 2200) {
-      throw new ApiError(422, 'INVALID_EVENT_DATE', 'Use an ISO date and time with a UTC offset.')
-    }
+    const startsAt = offsetDateTime(input.startsAt, 'INVALID_EVENT_DATE')
     const { stored, created } = await db.transaction(async (trx) => {
       const identity = {
         type: input.type, title: input.title, venue: input.venue,
-        starts_at: startsAt.toUTC().toFormat('yyyy-MM-dd HH:mm:ss'),
+        starts_at: utcSql(startsAt),
       }
       let stored: EventRow
       let created: boolean
@@ -59,5 +58,47 @@ export default class EventsController {
       return { stored, created }
     })
     return response.status(created ? 201 : 200).send({ data: serialize(stored) })
+  }
+
+  async adminIndex(ctx: HttpContext) {
+    await requireAdmin(ctx)
+    return this.index(ctx)
+  }
+
+  async update(ctx: HttpContext) {
+    await requireAdmin(ctx)
+    const id = Number(ctx.params.id)
+    const input = await eventValidator.validate(ctx.request.body())
+    const values = {
+      title: input.title, description: input.description, type: input.type,
+      venue: input.venue, starts_at: utcSql(offsetDateTime(input.startsAt, 'INVALID_EVENT_DATE')),
+    }
+    const stored = await db.transaction(async (trx) => {
+      if (!await trx.from('events').where('id', id).forUpdate().first()) {
+        throw new ApiError(404, 'EVENT_NOT_FOUND', 'That event was not found.')
+      }
+      try {
+        await trx.from('events').where('id', id).update(values)
+      } catch (error) {
+        if (isDuplicate(error)) throw new ApiError(409, 'EVENT_EXISTS', 'An event already uses those publication details.')
+        throw error
+      }
+      await syncAnnouncement(trx, 'event', id, input.title)
+      return { id, ...values }
+    })
+    return { data: serialize(stored) }
+  }
+
+  async destroy(ctx: HttpContext) {
+    await requireAdmin(ctx)
+    const id = Number(ctx.params.id)
+    await db.transaction(async (trx) => {
+      if (!await trx.from('events').where('id', id).forUpdate().first()) {
+        throw new ApiError(404, 'EVENT_NOT_FOUND', 'That event was not found.')
+      }
+      await syncAnnouncement(trx, 'event', id, null)
+      await trx.from('events').where('id', id).delete()
+    })
+    return ctx.response.noContent()
   }
 }

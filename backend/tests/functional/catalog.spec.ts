@@ -46,7 +46,7 @@ test('combines exact year and genre with literal title search; reports upcoming 
     assert.deepInclude(movie.body().data, { id: ids[0], genres: [{ id: genre, name: tag }], source: 'local' })
     const notFound = await client.get('/movies/2147483647')
     notFound.assertStatus(404)
-    const now = await client.get('/movies')
+    const now = await client.get('/movies').qs({ q: tag })
     now.assertStatus(200)
     assert.deepEqual(now.body().data, [])
     const invalid = await client.get('/movies/search').qs({ perPage: 100 })

@@ -10,6 +10,8 @@ import 'features/accounts/account_repository.dart';
 import 'features/accounts/session_store.dart';
 import 'features/catalog/catalog_repository.dart';
 import 'features/engagement/engagement_repository.dart';
+import 'features/cinema/admin_repository.dart';
+import 'features/cinema/cinema_repository.dart';
 import 'features/readiness/health_repository.dart';
 
 void main() {
@@ -40,6 +42,8 @@ class _EntryPointState extends State<_EntryPoint> {
   late final _accounts = AccountRepository(_api);
   late final _catalog = CatalogRepository(_api);
   late final _engagement = EngagementRepository(_api);
+  late final _cinema = CinemaRepository(_api);
+  late final _admin = AdminRepository(_api);
   late final _sessionStore = SecureSessionStore(_origin);
 
   Uri? _apiOrigin() {
@@ -69,6 +73,8 @@ class _EntryPointState extends State<_EntryPoint> {
       sessionStore: _sessionStore,
       catalog: _catalog,
       engagement: _engagement,
+      cinema: _cinema,
+      admin: _admin,
     );
   }
 }

@@ -37,7 +37,7 @@ for request templates with local-only variables.
 Guest writes return 401, a member trying to publish an event returns 403, and
 invalid fields return 422 using the existing error envelope. Administration
 does not include a new role-assignment route; public registration still creates
-members only. Full admin UX and management remain in the cinema slice.
+members only. See the [management contract](cinema-booking.md) for role-protected update and deletion.
 
 ## Persistence and retry rules
 

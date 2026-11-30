@@ -5,6 +5,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/lado_b_theme.dart';
 import '../accounts/session_controller.dart';
+import '../cinema/cinema_pages.dart';
+import '../cinema/cinema_repository.dart';
 import '../engagement/engagement_repository.dart';
 import '../engagement/movie_engagement.dart';
 import 'catalog_controller.dart';
@@ -17,12 +19,14 @@ class CatalogView extends StatefulWidget {
     required this.repository,
     this.engagement,
     this.session,
+    this.cinema,
   });
 
   final CatalogController controller;
   final CatalogRepository repository;
   final EngagementRepository? engagement;
   final SessionController? session;
+  final CinemaRepository? cinema;
 
   @override
   State<CatalogView> createState() => _CatalogViewState();
@@ -44,6 +48,7 @@ class _CatalogViewState extends State<CatalogView> {
           repository: widget.repository,
           engagement: widget.engagement,
           session: widget.session,
+          cinema: widget.cinema,
         ),
       ),
     );
@@ -130,8 +135,7 @@ class _CatalogViewState extends State<CatalogView> {
             ),
           ] else if (controller.movies.isEmpty)
             Text(switch (controller.shelf) {
-              CatalogShelf.nowShowing =>
-                'No local screenings are scheduled yet.',
+              CatalogShelf.nowShowing => 'No local screenings are scheduled. Browse the archive or upcoming releases.',
               CatalogShelf.upcoming =>
                 'No upcoming releases match your filters.',
               CatalogShelf.archive => 'No movies match your filters.',
@@ -363,6 +367,7 @@ class MovieDetail extends StatefulWidget {
     this.initialMovie,
     this.engagement,
     this.session,
+    this.cinema,
   });
 
   final int movieId;
@@ -370,6 +375,7 @@ class MovieDetail extends StatefulWidget {
   final CatalogRepository repository;
   final EngagementRepository? engagement;
   final SessionController? session;
+  final CinemaRepository? cinema;
 
   @override
   State<MovieDetail> createState() => _MovieDetailState();
@@ -507,6 +513,24 @@ class _MovieDetailState extends State<MovieDetail> {
                       )
                     else
                       const Text('No official trailer is available.'),
+                    if ((widget.cinema, widget.session) case (
+                      final cinema?,
+                      final session?,
+                    ))
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.event_seat_outlined),
+                        label: const Text('View showtimes'),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => ShowtimesPage(
+                              movieId: movie.id,
+                              title: movie.title,
+                              repository: cinema,
+                              session: session,
+                            ),
+                          ),
+                        ),
+                      ),
                     if (movie.source == 'tmdb')
                       const Text(
                         'Movie data supplied by The Movie Database (TMDB).',

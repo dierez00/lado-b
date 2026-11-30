@@ -1,3 +1,5 @@
+import { DateTime } from 'luxon'
+import { utcSql } from '../services/cinema.js'
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import vine from '@vinejs/vine'
@@ -21,24 +23,28 @@ function literalSubstring(value: string) {
 
 export default class CatalogController {
   async nowShowing({ request }: HttpContext) {
-    const input = await listValidator.validate(request.qs())
-    // The cinema slice will replace this with the local screening join.
-    return { data: [], meta: { page: input.page ?? 1, perPage: input.perPage ?? 20, total: 0 } }
+    return this.list(request.qs(), 'nowShowing')
   }
 
   async upcoming({ request }: HttpContext) {
-    return this.list(request.qs(), true)
+    return this.list(request.qs(), 'upcoming')
   }
 
   async search({ request }: HttpContext) {
-    return this.list(request.qs(), false)
+    return this.list(request.qs(), 'archive')
   }
 
-  private async list(query: unknown, upcoming: boolean) {
+  private async list(query: unknown, shelf: 'nowShowing' | 'upcoming' | 'archive') {
+    const upcoming = shelf === 'upcoming'
     const input = await listValidator.validate(query)
     const today = catalogToday()
     const movies = db.from('movies as m').select('m.*')
     if (upcoming) movies.where('m.release_date', '>', today.toISODate()!)
+    if (shelf === 'nowShowing') {
+      movies.where('m.release_date', '<=', today.toISODate()!)
+        .whereExists(db.from('showtimes as s').whereColumn('s.movie_id', 'm.id')
+          .where('s.published', true).where('s.starts_at', '>', utcSql(DateTime.utc())))
+    }
     if (input.q) movies.whereRaw("m.title LIKE ? ESCAPE '#'", [literalSubstring(input.q)])
     if (input.year !== undefined) movies.where('m.release_year', input.year)
     if (input.genreId !== undefined) {

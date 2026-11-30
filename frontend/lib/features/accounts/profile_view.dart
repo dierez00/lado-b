@@ -10,11 +10,15 @@ class ProfileView extends StatelessWidget {
     required this.session,
     required this.catalog,
     this.onFavorites,
+    this.onReservations,
+    this.onAdmin,
   });
 
   final SessionController session;
   final CatalogRepository catalog;
   final VoidCallback? onFavorites;
+  final VoidCallback? onReservations;
+  final VoidCallback? onAdmin;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +48,8 @@ class ProfileView extends StatelessWidget {
           account: session.account!,
           catalog: catalog,
           onFavorites: onFavorites,
+          onReservations: onReservations,
+          onAdmin: onAdmin,
         ),
       },
     );
@@ -208,12 +214,16 @@ class _AccountForm extends StatefulWidget {
     required this.account,
     required this.catalog,
     required this.onFavorites,
+    required this.onReservations,
+    required this.onAdmin,
   });
 
   final SessionController session;
   final Account account;
   final CatalogRepository catalog;
   final VoidCallback? onFavorites;
+  final VoidCallback? onReservations;
+  final VoidCallback? onAdmin;
 
   @override
   State<_AccountForm> createState() => _AccountFormState();
@@ -340,6 +350,18 @@ class _AccountFormState extends State<_AccountForm> {
                     onPressed: session.busy ? null : widget.onFavorites,
                     icon: const Icon(Icons.favorite_outline),
                     label: const Text('Favorites'),
+                  ),
+                if (widget.onReservations != null)
+                  OutlinedButton.icon(
+                    onPressed: session.busy ? null : widget.onReservations,
+                    icon: const Icon(Icons.event_seat_outlined),
+                    label: const Text('Reservations'),
+                  ),
+                if (widget.onAdmin != null && session.account?.role == 'admin')
+                  OutlinedButton.icon(
+                    onPressed: session.busy ? null : widget.onAdmin,
+                    icon: const Icon(Icons.settings_outlined),
+                    label: const Text('Cinema management'),
                   ),
                 TextButton(
                   onPressed: session.busy ? null : session.signOut,
