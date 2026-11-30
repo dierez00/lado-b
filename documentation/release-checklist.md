@@ -1,16 +1,17 @@
 # Release checklist and demo rehearsal
 
-Use this page to record real runs. Every box below is **unchecked**: no device
-run, hosted CI run, live TMDB import or instructor confirmation has been
-observed. Do not tick a box without a recorded result.
+Use this page to record real runs. Only observed results are recorded; do not
+tick a box without one. Android was exercised on a physical phone on
+2026-11-30 (see the run record); iOS, live TMDB and instructor confirmation are
+still unobserved.
 
 ## Pending external evidence
 
 | Item | Status | Owner action |
 | --- | --- | --- |
-| Android device or emulator regression | PENDING | Run section A |
+| Android device or emulator regression | PARTIAL — 24 of 29 flows PASS on a physical phone; 21 (audibility), 26, 27, 28 need a person at the device; 10 needs TMDB data | Finish the open rows below |
 | iOS device or simulator regression | PENDING | Run section B (needs Xcode) |
-| Hosted GitHub Actions CI | PENDING | Push is not done; run the workflow after the owner pushes |
+| Hosted GitHub Actions CI | PASS — run 46372491041 on `main` (`758a29b`), success in 1m34s | Keep green on later pushes |
 | Live TMDB import | PENDING | Needs an authorized token in `backend/.env` only |
 | Instructor confirmation of the PLUS (YOUR FREQUENCY) | PENDING | Ask before claiming it for grading |
 | Individual team contributions and formal submission | PENDING | Per the brief, section 8 and 12 |
@@ -19,12 +20,17 @@ observed. Do not tick a box without a recorded result.
 
 | Field | Value |
 | --- | --- |
-| Date | |
-| Commit | |
-| Device and OS (Android) | |
-| Device and OS (iOS) | |
-| Backend reachable at | |
-| Tester | |
+| Date | 2026-11-30 |
+| Commit | `758a29b` (debug APK, arm64 only; profile APK for flow 29) |
+| Device and OS (Android) | LG V60 ThinQ (LM-V600), Android 13 (API 33), USB |
+| Device and OS (iOS) | Not run |
+| Backend reachable at | `http://127.0.0.1:3333` via `adb reverse`; disposable MySQL 8.4.13, seeded, `TZ=America/Monterrey` |
+| Tester | Project owner's phone, driven over `adb` (UI Automator reads, input taps) |
+
+Fictional test accounts were used (`member1@example.invalid`, promoted to admin
+for flow 19, and `member2@example.invalid`). The full debug APK (165 MB) did not
+fit on the test phone; build with `--target-platform android-arm64
+--split-per-abi` (97 MB) when storage is tight.
 
 Setup: follow the [README](../README.md). Seed the database, then create one
 member and one admin (`node ace admin:promote EMAIL`). Android emulator uses
@@ -36,35 +42,35 @@ Mark each cell PASS, FAIL (note the defect) or N/A.
 
 | # | Flow | Expected result | Android | iOS |
 | --- | --- | --- | --- | --- |
-| 1 | Launch with API down | Retry offered, no crash | | |
-| 2 | Launch with API up | Home shows ready status | | |
-| 3 | Register | Signed in; profile shows email and role member | | |
-| 4 | Close and reopen the app | Session restored (secure storage) | | |
-| 5 | Sign out, sign in | Works; wrong password shows a generic error | | |
-| 6 | Edit profile and genres | Persist after restart | | |
-| 7 | Movies: Now Showing, Upcoming, Archive | Lists load; empty and error states readable | | |
-| 8 | Search by title, year, genre, sort | Results match filters | | |
-| 9 | Movie detail | Synopsis, classification, countdown on upcoming films | | |
-| 10 | Trailer link | Opens in YouTube or browser; unavailable case shows message | | |
-| 11 | Guest favorite | Asks to sign in, then saves | | |
-| 12 | Favorite and unfavorite | Toggle works with no error snackbar; list updates | | |
-| 13 | Review | One per film; rating 1 to 5; appears publicly | | |
-| 14 | Events and event detail | Four types visible | | |
-| 15 | Notifications | Items listed; opening marks read | | |
-| 16 | Showtimes by cinema and date | Venue-local times | | |
-| 17 | Seat selection and booking | Confirmation; appears in Reservations | | |
-| 18 | Seat conflict (second device or API) | Message shown; free seats kept | | |
-| 19 | Admin: CRUD movie, event, room, showtime | Each saves; protected change refused | | |
-| 20 | Member cannot see Cinema management | Entry absent; API returns 403 | | |
-| 21 | ON AIR: pick station, Play introduction | Audible clip; transcript readable | | |
-| 22 | Switch station or tab while playing | Audio stops | | |
-| 23 | Background the app while playing | Audio stops | | |
-| 24 | For You with two profiles | Different results; reasons shown | | |
-| 25 | Station recommendations | Filtered to station genre | | |
+| 1 | Launch with API down | Retry offered, no crash | PASS — "Service unavailable" with Try again; no crash | |
+| 2 | Launch with API up | Home shows ready status | PASS — Try again → "Service connected" | |
+| 3 | Register | Signed in; profile shows email and role member | PASS — signed in; profile shows email. Note: role is not displayed to members | |
+| 4 | Close and reopen the app | Session restored (secure storage) | PASS — force-stop and relaunch restored the session | |
+| 5 | Sign out, sign in | Works; wrong password shows a generic error | PASS — wrong password: "Email or password is incorrect."; correct one signs in | |
+| 6 | Edit profile and genres | Persist after restart | PASS — Mystery and Science fiction persisted across restart | |
+| 7 | Movies: Now Showing, Upcoming, Archive | Lists load; empty and error states readable | PASS — all three shelves load (Archive 5, Upcoming 2, Now Showing 3) | |
+| 8 | Search by title, year, genre, sort | Results match filters | PASS — title "Orbit", year 2026, genre Drama; Drama results match the API | |
+| 9 | Movie detail | Synopsis, classification, countdown on upcoming films | PASS — release date, classification B, runtime, "18 days until release" | |
+| 10 | Trailer link | Opens in YouTube or browser; unavailable case shows message | PARTIAL — "No official trailer is available." shown; no seeded film has a trailer, so opening a link needs TMDB data | |
+| 11 | Guest favorite | Asks to sign in, then saves | PASS — guest tap asked to sign in; favorite saved after sign-in | |
+| 12 | Favorite and unfavorite | Toggle works with no error snackbar; list updates | PASS — on/off/on with no error snackbar; Favorites list updated | |
+| 13 | Review | One per film; rating 1 to 5; appears publicly | PASS — 4/5 review public; second attempt: "You already reviewed this movie." | |
+| 14 | Events and event detail | Four types visible | PASS — Festival, Premiere, Marathon and Special screening; detail opens | |
+| 15 | Notifications | Items listed; opening marks read | PASS — 6 items; opening one changes Unread → Read and opens the film | |
+| 16 | Showtimes by cinema and date | Venue-local times | PASS — cinema and date filters; times labelled venue local | |
+| 17 | Seat selection and booking | Confirmation; appears in Reservations | PASS — B3 and B4 confirmed; listed in Reservations | |
+| 18 | Seat conflict (second device or API) | Message shown; free seats kept | PASS — C1 taken via API meanwhile: "Some seats were just taken. We kept the available choices."; B5 stayed free | |
+| 19 | Admin: CRUD movie, event, room, showtime | Each saves; protected change refused | PASS — created movie, room, showtime and event; edited a movie; deleted an event; deleting a film with screenings refused. Note: start times must be typed as ISO with UTC offset | |
+| 20 | Member cannot see Cinema management | Entry absent; API returns 403 | PASS — no Cinema management entry; `GET /admin/movies` returned 403 | |
+| 21 | ON AIR: pick station, Play introduction | Audible clip; transcript readable | PARTIAL — transcript readable; Android reported the app's AudioTrack `started`. A person must confirm it is audible | |
+| 22 | Switch station or tab while playing | Audio stops | PASS — station or tab switch released the player | |
+| 23 | Background the app while playing | Audio stops | PASS — Home key released the player; Play shown on return | |
+| 24 | For You with two profiles | Different results; reasons shown | PASS — different first pick, set and reasons for the two profiles; saved film excluded | |
+| 25 | Station recommendations | Filtered to station genre | PASS — Orbital Signal → Science fiction only; After Dark → Mystery only | |
 | 26 | Large text and small phone | No overflow; labels readable | | |
 | 27 | Screen reader (TalkBack / VoiceOver) | Tabs, buttons, seats announced | | |
 | 28 | Rotate or tablet width | Layout adapts | | |
-| 29 | Release/profile build | Refuses non-HTTPS `API_BASE_URL` | | |
+| 29 | Release/profile build | Refuses non-HTTPS `API_BASE_URL` | PASS — profile build with `http://` discarded the origin and never used it. Note: message reads "Start the local API", which misleads for a configuration error | |
 
 Release signing for Android distribution is not configured; it needs a
 non-debug keystore from the owner.
