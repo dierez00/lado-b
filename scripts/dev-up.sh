@@ -91,6 +91,8 @@ if ! docker exec -e MYSQL_PWD="$db_password" "$container" mysql -h 127.0.0.1 -u 
   die "The database rejected the credentials in $env_file (the data volume was created with a different password). Run scripts/dev-down.sh --reset to start with a fresh database."
 fi
 
+tmdb_token=$(getenv TMDB_TOKEN)
+env_file=$root/$env_file # getenv must keep working after the cd below
 cd backend
 export TZ=${TZ:-America/Monterrey}
 # AdonisJS auto-loads backend/.env.local with higher priority than backend/.env.
@@ -107,13 +109,15 @@ fi
 say "Running migrations and seeders"
 node ace migration:run
 node ace db:seed
-if [ -n "$(getenv TMDB_TOKEN)" ]; then
+if [ -n "$tmdb_token" ]; then
   say "Syncing the real catalog from TMDB (TMDB_TOKEN is set in $env_file)"
   node ace catalog:sync || say "TMDB sync failed; continuing with the catalog already in the database."
 else
   say "No TMDB_TOKEN: loading the bundled SAMPLE catalog (not live TMDB data)"
   node ace catalog:sync --fixtures
 fi
+say "Generating the simulated showtimes and events"
+node ace showtimes:generate
 say "Ensuring the fictional demo accounts"
 node ace dev:demo-accounts
 cd "$root"
