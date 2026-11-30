@@ -1,14 +1,35 @@
 import '../../core/network/api_client.dart';
 import '../catalog/catalog_repository.dart';
 
+/// A third-party internet stream. LADO B only links to it; it never hosts,
+/// records or alters the audio.
+class RadioStream {
+  const RadioStream({
+    required this.provider,
+    required this.streamUrl,
+    required this.homepageUrl,
+  });
+
+  factory RadioStream.fromJson(Map<String, dynamic> json) => RadioStream(
+    provider: json['provider'] as String,
+    streamUrl: json['streamUrl'] as String,
+    homepageUrl: json['homepageUrl'] as String,
+  );
+
+  final String provider;
+  final String streamUrl;
+  final String homepageUrl;
+}
+
 class RadioStation {
   const RadioStation(
     this.id,
     this.name,
     this.frequency,
     this.tagline,
-    this.genre,
-  );
+    this.genre, {
+    this.streams = const [],
+  });
 
   factory RadioStation.fromJson(Map<String, dynamic> json) => RadioStation(
     json['id'] as int,
@@ -16,6 +37,11 @@ class RadioStation {
     json['frequency'] as String,
     json['tagline'] as String,
     Genre.fromJson(json['genre'] as Map<String, dynamic>),
+    streams: ((json['streams'] as List?) ?? const [])
+        .cast<Map<String, dynamic>>()
+        .map(RadioStream.fromJson)
+        .where((stream) => Uri.tryParse(stream.streamUrl)?.scheme == 'https')
+        .toList(),
   );
 
   final int id;
@@ -23,6 +49,9 @@ class RadioStation {
   final String frequency;
   final String tagline;
   final Genre genre;
+
+  /// Active streams, best first.
+  final List<RadioStream> streams;
 }
 
 class Soundtrack {

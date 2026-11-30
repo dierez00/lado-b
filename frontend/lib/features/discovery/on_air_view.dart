@@ -1,10 +1,15 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/lado_b_theme.dart';
 import 'discovery_repository.dart';
+import 'live_radio.dart';
 import 'radio_playback.dart';
+
+Future<bool> openExternalLink(Uri uri) =>
+    launchUrl(uri, mode: LaunchMode.externalApplication);
 
 class OnAirView extends StatefulWidget {
   const OnAirView({
@@ -12,13 +17,15 @@ class OnAirView extends StatefulWidget {
     required this.repository,
     required this.onMovie,
     required this.onFrequency,
-    this.createAudio = JustAudioRadio.new,
+    required this.live,
+    this.openLink = openExternalLink,
   });
 
   final DiscoveryRepository repository;
   final void Function(int movieId) onMovie;
   final void Function(RadioStation station) onFrequency;
-  final RadioAudio Function() createAudio;
+  final LiveRadio live;
+  final Future<bool> Function(Uri uri) openLink;
 
   @override
   State<OnAirView> createState() => _OnAirViewState();
@@ -36,7 +43,7 @@ class _OnAirViewState extends State<OnAirView> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _playback = RadioPlayback(widget.createAudio());
+    _playback = RadioPlayback(widget.live.clips);
     unawaited(_load());
   }
 
@@ -71,7 +78,11 @@ class _OnAirViewState extends State<OnAirView> with WidgetsBindingObserver {
       final list = await widget.repository.stations();
       if (!mounted) return;
       setState(() => _stations = list);
-      if (list.firstOrNull case final station?) _tune(station);
+      final playing = widget.live.station?.id;
+      final initial =
+          list.where((item) => item.id == playing).firstOrNull ??
+          list.firstOrNull;
+      if (initial != null) _show(initial);
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     } finally {
@@ -79,7 +90,16 @@ class _OnAirViewState extends State<OnAirView> with WidgetsBindingObserver {
     }
   }
 
+  /// Shows [station]. If a station is already on air, retunes to it.
   void _tune(RadioStation station) {
+    _show(station);
+    final live = widget.live;
+    if (live.isActive && live.station?.id != station.id) {
+      unawaited(live.tune(station));
+    }
+  }
+
+  void _show(RadioStation station) {
     _playback.silence();
     setState(() {
       _station = station;
@@ -117,7 +137,7 @@ class _OnAirViewState extends State<OnAirView> with WidgetsBindingObserver {
         ),
         const SizedBox(height: 8),
         const Text(
-          'Tune to a station for original film introductions and soundtrack notes.',
+          'Listen live to a real internet station chosen for each genre, and read the scripted film introductions and soundtrack notes.',
         ),
         const SizedBox(height: 20),
         if (_loading)
@@ -131,6 +151,12 @@ class _OnAirViewState extends State<OnAirView> with WidgetsBindingObserver {
             station: station,
             index: _stations.indexOf(station),
             count: _stations.length,
+          ),
+          const SizedBox(height: 12),
+          _LivePanel(
+            live: widget.live,
+            station: station,
+            openLink: widget.openLink,
           ),
           const SizedBox(height: 16),
           Text('Choose a station', style: theme.textTheme.titleMedium),
@@ -157,6 +183,10 @@ class _OnAirViewState extends State<OnAirView> with WidgetsBindingObserver {
           ),
           const SizedBox(height: 16),
           Text('Station program', style: theme.textTheme.titleLarge),
+          const SizedBox(height: 4),
+          const Text(
+            'Station IDs are short scripted introductions. Playing one stops the live stream; tune in again afterwards.',
+          ),
           FutureBuilder(
             key: ValueKey(station.id),
             future: _program,
@@ -183,6 +213,7 @@ class _OnAirViewState extends State<OnAirView> with WidgetsBindingObserver {
                       segment: segment,
                       playback: _playback,
                       onMovie: _openMovie,
+                      onStationId: () => unawaited(widget.live.stop()),
                     ),
                 ],
               );
@@ -190,6 +221,113 @@ class _OnAirViewState extends State<OnAirView> with WidgetsBindingObserver {
           ),
         ],
       ],
+    );
+  }
+}
+
+class _LivePanel extends StatelessWidget {
+  const _LivePanel({
+    required this.live,
+    required this.station,
+    required this.openLink,
+  });
+  final LiveRadio live;
+  final RadioStation station;
+  final Future<bool> Function(Uri uri) openLink;
+
+  @override
+  Widget build(BuildContext context) {
+    if (station.streams.isEmpty) {
+      return const Text('No live stream is available for this station.');
+    }
+    return ListenableBuilder(
+      listenable: live,
+      builder: (context, _) {
+        final mine = live.isActive && live.station?.id == station.id;
+        final provider = (mine ? live.stream : null) ?? station.streams.first;
+        return Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (!mine)
+                  FilledButton.icon(
+                    onPressed: () => live.tune(station),
+                    icon: const Icon(Icons.play_arrow),
+                    label: const Text('Listen live'),
+                  )
+                else ...[
+                  Semantics(
+                    liveRegion: true,
+                    child: switch (live.state) {
+                      LiveState.connecting => Text(
+                        'Connecting to ${provider.provider}…',
+                      ),
+                      LiveState.live => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'LIVE',
+                            style: TextStyle(
+                              letterSpacing: 2,
+                              color: LadoBColors.accent,
+                            ),
+                          ),
+                          Text(
+                            'Now playing: ${live.nowPlaying ?? station.name}',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ],
+                      ),
+                      _ => const Text(
+                        'Could not play this station. Check your connection and try again.',
+                      ),
+                    },
+                  ),
+                  if (live.state == LiveState.connecting)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 8),
+                      child: LinearProgressIndicator(
+                        semanticsLabel: 'Connecting to the station',
+                      ),
+                    ),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      if (live.state == LiveState.error)
+                        FilledButton(
+                          onPressed: live.retry,
+                          child: const Text('Retry'),
+                        ),
+                      OutlinedButton.icon(
+                        onPressed: live.stop,
+                        icon: const Icon(Icons.stop),
+                        label: const Text('Stop'),
+                      ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Text('Streaming ${provider.provider}'),
+                TextButton(
+                  onPressed: () => openLink(Uri.parse(provider.homepageUrl)),
+                  child: Text(
+                    'Visit ${provider.provider}',
+                    semanticsLabel:
+                        'Open the website of ${provider.provider} in your browser',
+                  ),
+                ),
+                Text(
+                  'LADO B does not own, host or alter this stream.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -293,10 +431,12 @@ class _ProgramCard extends StatelessWidget {
     required this.segment,
     required this.playback,
     required this.onMovie,
+    required this.onStationId,
   });
   final RadioSegment segment;
   final RadioPlayback playback;
   final void Function(int) onMovie;
+  final VoidCallback onStationId;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -330,7 +470,10 @@ class _ProgramCard extends StatelessWidget {
                     FilledButton.icon(
                       onPressed: state == RadioState.loading
                           ? null
-                          : () => playback.toggle(segment),
+                          : () {
+                              if (state != RadioState.playing) onStationId();
+                              playback.toggle(segment);
+                            },
                       icon: Icon(
                         state == RadioState.playing
                             ? Icons.pause

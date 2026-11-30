@@ -41,7 +41,7 @@ hosted CI or live TMDB evidence exists. Backend tests are in
 
 | Item | Detail |
 | --- | --- |
-| Module | YOUR FREQUENCY (explainable recommendations) with ON AIR scripted stations |
+| Module | YOUR FREQUENCY (explainable recommendations) with ON AIR live internet stations and scripted station IDs |
 | Status | **Candidate. Instructor confirmation is PENDING.** The brief says the teacher assigns the PLUS; do not claim it for grading until confirmed. |
 | API | `GET /recommendations?stationId=`, `GET /radio/stations`, `GET /radio/stations/:id/program`, `GET /movies/:id/soundtracks` |
 | Screens | For You (YOUR FREQUENCY), ON AIR, Station recommendations |

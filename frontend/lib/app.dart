@@ -17,6 +17,8 @@ import 'features/cinema/cinema_pages.dart';
 import 'features/cinema/cinema_repository.dart';
 import 'features/discovery/discovery_repository.dart';
 import 'features/discovery/frequency_view.dart';
+import 'features/discovery/live_radio.dart';
+import 'features/discovery/mini_player.dart';
 import 'features/discovery/on_air_view.dart';
 import 'features/engagement/engagement_pages.dart';
 import 'features/engagement/engagement_repository.dart';
@@ -36,6 +38,7 @@ class LadoBApp extends StatelessWidget {
     this.cinema,
     this.admin,
     this.discovery,
+    this.liveRadio,
   });
 
   final HealthRepository healthRepository;
@@ -47,6 +50,9 @@ class LadoBApp extends StatelessWidget {
   final CinemaRepository? cinema;
   final AdminRepository? admin;
   final DiscoveryRepository? discovery;
+
+  /// Live internet radio. Owned by the caller so it outlives every tab.
+  final LiveRadio? liveRadio;
 
   @override
   Widget build(BuildContext context) {
@@ -64,6 +70,7 @@ class LadoBApp extends StatelessWidget {
         cinema: cinema,
         admin: admin,
         discovery: discovery,
+        liveRadio: liveRadio,
       ),
     );
   }
@@ -110,6 +117,7 @@ class _Shell extends StatefulWidget {
     required this.cinema,
     required this.admin,
     required this.discovery,
+    required this.liveRadio,
   });
 
   final HealthRepository healthRepository;
@@ -121,6 +129,7 @@ class _Shell extends StatefulWidget {
   final CinemaRepository? cinema;
   final AdminRepository? admin;
   final DiscoveryRepository? discovery;
+  final LiveRadio? liveRadio;
 
   @override
   State<_Shell> createState() => _ShellState();
@@ -198,14 +207,23 @@ class _ShellState extends State<_Shell> {
                 tooltip: 'Credits and licenses',
                 icon: const Icon(Icons.info_outline),
                 onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const _Credits()),
+                  MaterialPageRoute<void>(
+                    builder: (_) => _Credits(discovery: widget.discovery),
+                  ),
                 ),
               ),
             ],
           ),
-          bottomNavigationBar: wide
-              ? null
-              : NavigationBar(
+          bottomNavigationBar: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (widget.liveRadio case final radio?)
+                MiniPlayer(
+                  radio: radio,
+                  onOpen: () => _select(_Destination.radio.index),
+                ),
+              if (!wide)
+                NavigationBar(
                   selectedIndex: _selected.index,
                   labelBehavior: showAllLabels
                       ? NavigationDestinationLabelBehavior.alwaysShow
@@ -219,6 +237,8 @@ class _ShellState extends State<_Shell> {
                       ),
                   ],
                 ),
+            ],
+          ),
           body: SafeArea(
             bottom: wide,
             child: Row(
@@ -364,11 +384,13 @@ class _ShellState extends State<_Shell> {
           cinema: cinema,
           discovery: discovery,
         ),
-      _Destination.radio when discovery != null => OnAirView(
-        repository: discovery,
-        onMovie: _openDiscoveryMovie,
-        onFrequency: _openStationFrequency,
-      ),
+      _Destination.radio when discovery != null && widget.liveRadio != null =>
+        OnAirView(
+          live: widget.liveRadio!,
+          repository: discovery,
+          onMovie: _openDiscoveryMovie,
+          onFrequency: _openStationFrequency,
+        ),
       _Destination.forYou when discovery != null && session != null =>
         FrequencyView(
           repository: discovery,
@@ -420,7 +442,9 @@ class _ShellState extends State<_Shell> {
 }
 
 class _Credits extends StatelessWidget {
-  const _Credits();
+  const _Credits({this.discovery});
+
+  final DiscoveryRepository? discovery;
 
   @override
   Widget build(BuildContext context) {
@@ -448,6 +472,17 @@ class _Credits extends StatelessWidget {
             const Text(
               'The local demonstration catalog contains fictional movies.',
             ),
+            if (discovery case final repository?) ...[
+              const SizedBox(height: 16),
+              Text(
+                'Radio streams',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const Text(
+                'ON AIR plays public internet radio streams from the providers below. LADO B does not own, host, record or alter them, and each stream belongs to its provider.',
+              ),
+              _StreamProviders(repository),
+            ],
             const SizedBox(height: 16),
             OutlinedButton(
               onPressed: () =>
@@ -688,4 +723,43 @@ class _FrequencyRule extends StatelessWidget {
       ),
     );
   }
+}
+
+class _StreamProviders extends StatelessWidget {
+  const _StreamProviders(this.repository);
+
+  final DiscoveryRepository repository;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+    future: repository.stations(),
+    builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) {
+        return const LinearProgressIndicator(
+          semanticsLabel: 'Loading stream providers',
+        );
+      }
+      final providers = <String, String>{
+        for (final station in snapshot.data ?? const <RadioStation>[])
+          for (final stream in station.streams)
+            stream.provider: stream.homepageUrl,
+      };
+      if (providers.isEmpty) {
+        return const Text('The provider list is not available right now.');
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final entry in providers.entries)
+            TextButton(
+              onPressed: () => openExternalLink(Uri.parse(entry.value)),
+              child: Text(
+                '${entry.key} (${Uri.parse(entry.value).host})',
+                textAlign: TextAlign.start,
+              ),
+            ),
+        ],
+      );
+    },
+  );
 }

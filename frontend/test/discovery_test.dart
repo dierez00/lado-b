@@ -11,6 +11,7 @@ import 'package:lado_b/features/accounts/session_store.dart';
 import 'package:lado_b/features/catalog/catalog_repository.dart';
 import 'package:lado_b/features/discovery/discovery_repository.dart';
 import 'package:lado_b/features/discovery/frequency_view.dart';
+import 'package:lado_b/features/discovery/live_radio.dart';
 import 'package:lado_b/features/discovery/on_air_view.dart';
 import 'package:lado_b/features/discovery/radio_playback.dart';
 import 'package:material_ui/material_ui.dart';
@@ -76,6 +77,21 @@ class _FakeAudio implements RadioAudio {
 
   @override
   Future<void> dispose() async => closed = true;
+}
+
+class _NoLive implements LiveAudio {
+  @override
+  Stream<LiveSignal> get signals => const Stream.empty();
+  @override
+  Stream<String?> get icyTitles => const Stream.empty();
+  @override
+  Future<void> start(
+    Uri url, {
+    required String title,
+    required String provider,
+  }) async {}
+  @override
+  Future<void> stop() async {}
 }
 
 class _MemoryStore implements SessionStore {
@@ -206,7 +222,7 @@ void main() {
               children: [
                 OnAirView(
                   repository: discovery,
-                  createAudio: () => audio,
+                  live: LiveRadio(audio: _NoLive(), clips: audio),
                   onMovie: (id) => openedMovie = id,
                   onFrequency: (_) {},
                 ),

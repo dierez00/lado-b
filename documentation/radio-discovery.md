@@ -1,18 +1,21 @@
 # ON AIR and YOUR FREQUENCY
 
-**ON AIR** is scripted cinematic radio, not a live broadcast. Choose a station,
-press **Play introduction**, or read the transcript without audio. Each station
-has a local spoken introduction; entries link to ordinary film details and
-fictional soundtrack notes. **YOUR FREQUENCY** uses the signed-in member's
+**ON AIR** plays a real internet radio stream for each station (see
+[Live streams](#live-streams-and-attribution)) and keeps the scripted
+introductions as optional **station IDs**. Choose a station, press **Listen
+live**, or read a transcript without audio. Entries link to ordinary film details
+and fictional soundtrack notes. **YOUR FREQUENCY** uses the signed-in member's
 preferences, favorites, and ratings to rank the same catalog. It is the team's
 candidate PLUS; instructor assignment is still unconfirmed.
 
 ## Start with the local demo
 
 1. Run the normal [local setup](../README.md), including `node ace db:seed`.
-2. Open **ON AIR**. Select **Orbital Signal**, **After Dark**, or **House Lights**.
-   Start playback manually. Changing stations, leaving the tab, or sending the
-   app to the background stops audio.
+2. Open **ON AIR**. Select **Orbital Signal**, **After Dark**, or **House Lights**
+   and press **Listen live** (the tab never starts audio by itself). Playback
+   continues across tabs and in the background with a mini player above the
+   navigation and notification or lock-screen controls. Selecting another
+   station while one plays retunes; **Stop** ends playback.
 3. Open **For You** and sign in. A profile with no usable genre signals sees
    **Popular picks**, not personalized matches. Set different genres on two
    demo profiles in **Profile**, then return to **For You** and compare.
@@ -28,8 +31,8 @@ appending duplicate rows. It requires no TMDB key or streaming service.
 
 | Operation | Access and behavior |
 | --- | --- |
-| `GET /radio/stations` | Public. Station IDs, names, fictional FM labels, taglines, and genre IDs/names. |
-| `GET /radio/stations/:id/program` | Public. A station plus ordered segments. Each includes a transcript, optional bundled `assetKey`, optional linked movie, and optional fictional soundtrack metadata. A missing station is `404`. |
+| `GET /radio/stations` | Public. Station IDs, names, fictional FM labels, taglines, genre IDs/names, and `streams`: the active third-party streams by priority (`provider`, `streamUrl`, `homepageUrl`, all HTTPS). |
+| `GET /radio/stations/:id/program` | Public. A station (with its `streams`) plus ordered segments. Each includes a transcript, optional bundled `assetKey`, optional linked movie, and optional fictional soundtrack metadata. A missing station is `404`. |
 | `GET /movies/:id/soundtracks` | Public. Titles and credits attached to a film. An existing film may have no notes; an unknown film is `404`. |
 | `GET /recommendations?stationId=` | Member bearer; optional station ID. Returns `data.mode` (`popular` or `personalized`), nullable `data.stationId`, and up to 20 `data.items`. Each item contains the ordinary movie payload, nullable `score`, and nullable `reason`. Unknown stations are `404`, invalid IDs `422`, unauthenticated requests `401`. |
 
@@ -40,6 +43,45 @@ marks the private response `Cache-Control: no-store`.
 
 The [Postman collection](postman/lado-b-radio-discovery.postman_collection.json)
 uses local variables for the movie/station IDs and member bearer token.
+
+## Live streams and attribution
+
+Stations map to public HTTPS streams, verified on 2026-11-30 (200, `audio/mpeg`,
+ICY metadata). Seeded from `backend/resources/radio_program.json` into
+`radio_streams` (station, provider, stream URL, homepage URL, priority, active);
+the seeder refuses non-HTTPS URLs and re-seeding is idempotent.
+
+| Station | Primary | Backups |
+| --- | --- | --- |
+| Orbital Signal | [SomaFM Deep Space One](https://somafm.com/deepspaceone/) | [SomaFM Space Station Soma](https://somafm.com/spacestation/) |
+| After Dark | [Film-Radio on laut.fm](https://laut.fm/filmradio) | [SomaFM The Dark Zone](https://somafm.com/darkzone/) |
+| House Lights | [Classic FM Movies](https://www.classicfm.com/movies/) | [ClassicNL Soundtracks](https://www.classic.nl/), [1.FM Movie Soundtracks Hits](https://www.1.fm/station/moviesoundtrack) |
+
+App behavior:
+
+- **Failover.** The app tries the streams in priority order. A stream that does
+  not start within 10 s, errors, ends, or stays rebuffering for 10 s is
+  replaced by the next one. When none works it shows an error with **Retry**
+  (which starts again from the primary). There is no connectivity probe: an
+  offline phone fails every stream and sees "Check your connection".
+- **Now playing** comes from ICY metadata when the stream sends it; otherwise the
+  station name is shown.
+- **Attribution.** The live panel, mini player and notification say "Streaming
+  <provider>"; the panel and **Credits** link to the provider's homepage. The UI
+  states that LADO B does not own or host the stream.
+- **Background.** One shared `just_audio` player runs behind
+  `just_audio_background` (foreground media service, notification and lock-screen
+  controls). It supports a single player, which is why station IDs use the same
+  player. Android 13+ asks for the notification permission when playback starts;
+  playback still works if it is denied. A pause from the notification ends the
+  live session (live radio does not pause).
+- **Station ID.** Playing a scripted introduction stops the live stream first
+  (simplest correct behavior with one player); tune in again afterwards.
+  Transcripts are unchanged.
+- **Provider terms.** The app only plays the public stream URL. It does not
+  record, re-stream, strip station IDs or advertising, or modify the audio. Each
+  provider's terms apply and the owner must find them acceptable before release;
+  an unavailable or withdrawn stream falls back to its backup.
 
 ## How the ranking works
 
@@ -101,3 +143,9 @@ Run it against a seeded disposable MySQL instance only.
   profiles. All three generated files passed the structural WAV check:
   mono 16-bit PCM at 16 kHz, 8.15–8.69 seconds, non-silent and non-clipping.
 - Audible playback on a native device, hosted CI, and live TMDB were not run.
+- Live streams (2026-11-30): backend `radio_streams` migration, idempotent seed
+  and `streams` payload tested with Japa; Flutter tests with fake audio cover
+  failover order, all-fail error and retry, retune on station switch, now
+  playing, the mini player and stop. The debug and release APKs compile with the
+  background-audio manifest. Real playback, the notification and the lock screen
+  were not run on a phone; checklist flows 21 to 23 need a re-run.

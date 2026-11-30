@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'package:just_audio_background/just_audio_background.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
@@ -13,10 +16,19 @@ import 'features/engagement/engagement_repository.dart';
 import 'features/cinema/admin_repository.dart';
 import 'features/cinema/cinema_repository.dart';
 import 'features/discovery/discovery_repository.dart';
+import 'features/discovery/live_radio.dart';
+import 'features/discovery/notification_permission.dart';
+import 'features/discovery/radio_playback.dart';
 import 'features/readiness/health_repository.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Background playback and the media notification for the live radio.
+  await JustAudioBackground.init(
+    androidNotificationChannelId: 'dev.ladob.lado_b.radio',
+    androidNotificationChannelName: 'LADO B radio',
+    androidNotificationOngoing: true,
+  );
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks([
       'Barlow Condensed',
@@ -50,6 +62,12 @@ class _EntryPointState extends State<_EntryPoint> {
   late final _admin = AdminRepository(_api);
   late final _discovery = DiscoveryRepository(_api);
   late final _sessionStore = SecureSessionStore(_origin);
+  late final _engine = JustAudioRadio();
+  late final _radio = LiveRadio(
+    audio: _engine,
+    clips: _engine.clips,
+    permission: const AndroidNotificationPermission(),
+  );
 
   Uri? _apiOrigin() {
     const configured = String.fromEnvironment('API_BASE_URL');
@@ -66,6 +84,8 @@ class _EntryPointState extends State<_EntryPoint> {
 
   @override
   void dispose() {
+    _radio.dispose();
+    unawaited(_engine.dispose());
     _httpClient.close();
     super.dispose();
   }
@@ -82,6 +102,7 @@ class _EntryPointState extends State<_EntryPoint> {
       cinema: _cinema,
       admin: _admin,
       discovery: _discovery,
+      liveRadio: _radio,
     );
   }
 }

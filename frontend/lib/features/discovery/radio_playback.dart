@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:just_audio_background/just_audio_background.dart';
 
 import 'discovery_repository.dart';
+import 'live_radio.dart';
 
 const _assetPaths = {
   'orbital-intro': 'assets/radio/orbital-intro.wav',
@@ -19,22 +21,118 @@ abstract interface class RadioAudio {
   Future<void> dispose();
 }
 
-class JustAudioRadio implements RadioAudio {
+/// The single `AudioPlayer` of the app (just_audio_background supports only
+/// one). It plays live streams and, through [clips], the bundled station IDs.
+class JustAudioRadio implements LiveAudio {
+  JustAudioRadio() {
+    _states = _player.playerStateStream.listen(_onState);
+    _errors = _player.playbackEventStream.listen(
+      (_) {},
+      onError: (Object _) {
+        if (_streaming) _signals.add(LiveSignal.failed);
+      },
+    );
+  }
+
   final AudioPlayer _player = AudioPlayer(handleInterruptions: false);
+  final _signals = StreamController<LiveSignal>.broadcast();
+  late final StreamSubscription<PlayerState> _states;
+  late final StreamSubscription<PlaybackEvent> _errors;
+  int _op = 0;
+  bool _streaming = false;
+
+  late final RadioAudio clips = _Clips(this);
 
   @override
-  Future<void> load(String asset) async {
-    await _player.setAsset(asset);
+  Stream<LiveSignal> get signals => _signals.stream;
+
+  @override
+  Stream<String?> get icyTitles =>
+      _player.icyMetadataStream.map((meta) => meta?.info?.title);
+
+  void _onState(PlayerState state) {
+    if (!_streaming) return;
+    switch (state.processingState) {
+      case ProcessingState.loading || ProcessingState.buffering:
+        _signals.add(LiveSignal.buffering);
+      case ProcessingState.ready:
+        _signals.add(state.playing ? LiveSignal.ready : LiveSignal.halted);
+      case ProcessingState.completed:
+        _signals.add(LiveSignal.failed);
+      case ProcessingState.idle:
+        break;
+    }
   }
 
   @override
-  Future<void> play() => _player.play();
+  Future<void> start(
+    Uri url, {
+    required String title,
+    required String provider,
+  }) async {
+    final stamp = ++_op;
+    _streaming = false;
+    await _player.stop();
+    if (stamp != _op) return;
+    await _player.setAudioSource(
+      AudioSource.uri(
+        url,
+        tag: MediaItem(
+          id: url.toString(),
+          title: title,
+          artist: 'Streaming $provider',
+        ),
+      ),
+    );
+    if (stamp != _op) return;
+    _streaming = true;
+    unawaited(_player.play().catchError((Object _) {}));
+  }
+
   @override
-  Future<void> pause() => _player.pause();
+  Future<void> stop() async {
+    ++_op;
+    _streaming = false;
+    await _player.stop();
+  }
+
+  Future<void> dispose() async {
+    ++_op;
+    _streaming = false;
+    await _states.cancel();
+    await _errors.cancel();
+    await _signals.close();
+    await _player.dispose();
+  }
+}
+
+/// Station-ID clips on the shared player. Disposing it never disposes the
+/// player, and stopping it supersedes any live stream.
+class _Clips implements RadioAudio {
+  _Clips(this._engine);
+  final JustAudioRadio _engine;
+
   @override
-  Future<void> stop() => _player.stop();
+  Future<void> load(String asset) async {
+    ++_engine._op;
+    _engine._streaming = false;
+    await _engine._player.stop();
+    await _engine._player.setAudioSource(
+      AudioSource.asset(
+        asset,
+        tag: MediaItem(id: asset, title: 'Station ID', artist: 'LADO B'),
+      ),
+    );
+  }
+
   @override
-  Future<void> dispose() => _player.dispose();
+  Future<void> play() => _engine._player.play();
+  @override
+  Future<void> pause() => _engine._player.pause();
+  @override
+  Future<void> stop() => _engine.stop();
+  @override
+  Future<void> dispose() async {}
 }
 
 enum RadioState { idle, loading, playing, paused, failed }
@@ -124,11 +222,15 @@ class RadioPlayback extends ChangeNotifier {
     );
   }
 
+  /// Stops a station-ID clip. Does nothing to the audio when no clip is
+  /// active, so it never interrupts a live stream that shares the player.
   void silence() {
     if (_disposed) return;
     ++_generation;
+    final hadClip = state != RadioState.idle;
     activeSegmentId = null;
     _change(RadioState.idle);
+    if (!hadClip) return;
     unawaited(
       _queue(() async {
         _loaded = null;
@@ -141,12 +243,13 @@ class RadioPlayback extends ChangeNotifier {
 
   @override
   void dispose() {
+    final hadClip = state != RadioState.idle;
     _disposed = true;
     ++_generation;
     unawaited(
       _queue(() async {
         try {
-          await _audio.stop();
+          if (hadClip) await _audio.stop();
         } finally {
           await _audio.dispose();
         }

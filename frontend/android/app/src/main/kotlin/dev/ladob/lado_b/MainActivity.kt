@@ -1,5 +1,6 @@
 package dev.ladob.lado_b
 
-import io.flutter.embedding.android.FlutterActivity
+import com.ryanheise.audioservice.AudioServiceActivity
 
-class MainActivity : FlutterActivity()
+// AudioServiceActivity lets just_audio_background attach the media session.
+class MainActivity : AudioServiceActivity()

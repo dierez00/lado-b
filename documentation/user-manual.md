@@ -9,7 +9,7 @@ fictional or simulated. Nothing is charged and no ticket is issued.
 | --- | --- |
 | Home | Check service status, open the event program, jump to Movies, ON AIR or Profile |
 | Movies | Switch between **Now Showing**, **Upcoming** and **Archive** |
-| ON AIR | Pick a scripted radio station and read or play its introduction |
+| ON AIR | Listen live to a station's internet stream, or read and play its scripted introduction |
 | For You | See recommendations ranked for your account |
 | Profile | Sign in, edit your profile, open Favorites and Reservations |
 
@@ -25,7 +25,7 @@ and licenses.
 | Read details | Tap a film: synopsis, classification, runtime, trailer link, countdown, reviews |
 | Check showtimes | On a film, **View showtimes**; filter by cinema and date |
 | Browse events | **Home**, then the event program; tap one for details |
-| Listen to ON AIR | **ON AIR**, pick a station, **Play introduction**, or read the transcript |
+| Listen to ON AIR | **ON AIR**, pick a station, **Listen live**; use the mini player or notification to stop. **Play introduction** plays a scripted station ID (it stops the stream) |
 
 Saving a film or writing a review as a guest asks you to sign in, then
 continues the action.

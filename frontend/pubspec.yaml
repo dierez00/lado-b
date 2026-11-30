@@ -14,7 +14,9 @@ dependencies:
   flutter_svg: 2.5.1
   http: 1.6.0
   just_audio: 0.10.6
+  just_audio_background: 0.0.1-beta.17
   material_ui: 1.1.0
+  permission_handler: 12.0.1
   url_launcher: 6.3.3
 
 dev_dependencies:
