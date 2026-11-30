@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Release builds shrink resources. audio_service looks its notification and
+  media-session action icons up by name at runtime (Resources.getIdentifier),
+  which the shrinker cannot see, so it strips them. Without them the service
+  throws "You must specify an icon resource id to build a CustomAction",
+  never becomes a foreground service and never activates the media session.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/audio_service_*,@mipmap/ic_launcher"
+    tools:shrinkMode="strict" />
