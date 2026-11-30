@@ -91,6 +91,30 @@ class SessionController extends ChangeNotifier {
     await _clearAccount(null);
   });
 
+  /// Executes a private request without exposing the token to widgets.
+  Future<T> authorized<T>(Future<T> Function(String token) request) async {
+    final token = _token;
+    if (token == null || status != SessionStatus.signedIn) {
+      throw const ApiFailure('Sign in to continue.', statusCode: 401);
+    }
+    try {
+      final result = await request(token);
+      if (_token != token) {
+        throw const ApiFailure('Your session changed. Open this screen again.');
+      }
+      return result;
+    } on ApiFailure catch (failure) {
+      if (failure.unauthorized && _token == token) {
+        try {
+          await _clearAccount('Your session expired. Sign in again.');
+        } finally {
+          _changed();
+        }
+      }
+      rethrow;
+    }
+  }
+
   Future<void> _clearAccount(String? message) async {
     _token = null;
     account = null;

@@ -24,3 +24,20 @@ router.get('/movies/upcoming', [CatalogController, 'upcoming'])
 router.get('/movies/search', [CatalogController, 'search'])
 router.get('/movies/:id', [CatalogController, 'show']).where('id', router.matchers.number())
 router.get('/genres', [CatalogController, 'genres'])
+
+const EngagementController = () => import('#controllers/engagement_controller')
+const EventsController = () => import('#controllers/events_controller')
+const NotificationsController = () => import('#controllers/notifications_controller')
+
+router.get('/favorites', [EngagementController, 'listFavorites'])
+router.post('/favorites', [EngagementController, 'addFavorite'])
+router.delete('/favorites/:id', [EngagementController, 'removeFavorite']).where('id', router.matchers.number())
+router.get('/movies/:id/reviews', [EngagementController, 'listReviews']).where('id', router.matchers.number())
+router.post('/reviews', [EngagementController, 'createReview'])
+
+router.get('/events', [EventsController, 'index'])
+router.get('/events/:id', [EventsController, 'show']).where('id', router.matchers.number())
+router.post('/events', [EventsController, 'create'])
+
+router.get('/notifications', [NotificationsController, 'index'])
+router.patch('/notifications/:id', [NotificationsController, 'markRead']).where('id', router.matchers.number())

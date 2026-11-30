@@ -1,9 +1,9 @@
 # LADO B
 
 A mobile cinema discovery and simulated booking app. This slice includes a
-Flutter film archive and account interface, an AdonisJS 6/MySQL API, and
-a fictional catalog for local demonstrations. Showtimes, booking, engagement,
-ON AIR, and recommendations remain future work.
+Flutter film archive with accounts, favorites, reviews, an event program, and
+a private in-app inbox, all backed by the AdonisJS 6/MySQL API. Showtimes,
+booking, full administration, ON AIR, and recommendations remain future work.
 
 ## Run the app locally
 
@@ -39,7 +39,7 @@ succeeds, then run:
 cd backend
 npm ci
 node ace migration:run
-node ace db:seed --files database/seeders/catalog_seeder.ts
+node ace db:seed
 npm run dev
 ```
 
@@ -51,13 +51,14 @@ cd frontend
 flutter pub get
 dart run tool/check_backend.dart http://127.0.0.1:3333
 dart run tool/check_accounts_catalog.dart http://127.0.0.1:3333
+dart run tool/check_engagement.dart http://127.0.0.1:3333
 flutter run
 ```
 
-The fictional seed needs no network credentials. The accounts/catalog smoke
-check creates a demonstration account on your local database, verifies the
-profile and the seeded catalog, and revokes its sessions when finished.
-Use it with a local test database.
+The fictional catalog and event seeds need no network credentials. The
+accounts/catalog and engagement smoke checks use disposable accounts to
+verify persisted data through the mobile repositories and revoke their
+sessions afterward. Run them only against a local test database.
 
 The debug app uses `10.0.2.2:3333` in the Android emulator and
 `127.0.0.1:3333` in the iOS simulator. For a physical Android device on USB,
@@ -77,5 +78,6 @@ Profile and release builds require an explicitly configured HTTPS
   `docker start lado-b-mysql`; do not regenerate its password or app key.
 
 Read the [accounts and catalog contract](documentation/accounts-catalog.md),
+[engagement and events contract](documentation/engagement-events.md),
 [foundation architecture](documentation/foundation.md),
 [brand guide](documentation/identity.md), and [next work units](odd/tasks/lado-b.md).

@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/lado_b_theme.dart';
+import '../accounts/session_controller.dart';
+import '../engagement/engagement_repository.dart';
+import '../engagement/movie_engagement.dart';
 import 'catalog_controller.dart';
 import 'catalog_repository.dart';
 
@@ -12,10 +15,14 @@ class CatalogView extends StatefulWidget {
     super.key,
     required this.controller,
     required this.repository,
+    this.engagement,
+    this.session,
   });
 
   final CatalogController controller;
   final CatalogRepository repository;
+  final EngagementRepository? engagement;
+  final SessionController? session;
 
   @override
   State<CatalogView> createState() => _CatalogViewState();
@@ -31,8 +38,13 @@ class _CatalogViewState extends State<CatalogView> {
   void _open(Movie movie) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            _MovieDetail(initialMovie: movie, repository: widget.repository),
+        builder: (_) => MovieDetail(
+          movieId: movie.id,
+          initialMovie: movie,
+          repository: widget.repository,
+          engagement: widget.engagement,
+          session: widget.session,
+        ),
       ),
     );
   }
@@ -343,23 +355,33 @@ class _Poster extends StatelessWidget {
   }
 }
 
-class _MovieDetail extends StatefulWidget {
-  const _MovieDetail({required this.initialMovie, required this.repository});
+class MovieDetail extends StatefulWidget {
+  const MovieDetail({
+    super.key,
+    required this.movieId,
+    required this.repository,
+    this.initialMovie,
+    this.engagement,
+    this.session,
+  });
 
-  final Movie initialMovie;
+  final int movieId;
+  final Movie? initialMovie;
   final CatalogRepository repository;
+  final EngagementRepository? engagement;
+  final SessionController? session;
 
   @override
-  State<_MovieDetail> createState() => _MovieDetailState();
+  State<MovieDetail> createState() => _MovieDetailState();
 }
 
-class _MovieDetailState extends State<_MovieDetail> {
+class _MovieDetailState extends State<MovieDetail> {
   late Future<Movie> _details;
 
   @override
   void initState() {
     super.initState();
-    _details = widget.repository.movie(widget.initialMovie.id);
+    _details = widget.repository.movie(widget.movieId);
   }
 
   Future<void> _openTrailer(Uri uri) async {
@@ -387,6 +409,22 @@ class _MovieDetailState extends State<_MovieDetail> {
               future: _details,
               builder: (context, snapshot) {
                 final movie = snapshot.data ?? widget.initialMovie;
+                if (movie == null) {
+                  if (snapshot.connectionState != ConnectionState.done) {
+                    return const LinearProgressIndicator(
+                      semanticsLabel: 'Loading details',
+                    );
+                  }
+                  return Center(
+                    child: TextButton(
+                      onPressed: () => setState(
+                        () =>
+                            _details = widget.repository.movie(widget.movieId),
+                      ),
+                      child: const Text('Retry loading details'),
+                    ),
+                  );
+                }
                 final trailer = Uri.tryParse(movie.trailerUrl ?? '');
                 final canPlay =
                     trailer != null &&
@@ -473,6 +511,17 @@ class _MovieDetailState extends State<_MovieDetail> {
                       const Text(
                         'Movie data supplied by The Movie Database (TMDB).',
                       ),
+                    if ((widget.engagement, widget.session) case (
+                      final engagement?,
+                      final account?,
+                    )) ...[
+                      const SizedBox(height: 24),
+                      MovieEngagement(
+                        movieId: movie.id,
+                        repository: engagement,
+                        session: account,
+                      ),
+                    ],
                   ],
                 );
               },

@@ -5,10 +5,16 @@ import 'account_repository.dart';
 import 'session_controller.dart';
 
 class ProfileView extends StatelessWidget {
-  const ProfileView({super.key, required this.session, required this.catalog});
+  const ProfileView({
+    super.key,
+    required this.session,
+    required this.catalog,
+    this.onFavorites,
+  });
 
   final SessionController session;
   final CatalogRepository catalog;
+  final VoidCallback? onFavorites;
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +43,7 @@ class ProfileView extends StatelessWidget {
           session: session,
           account: session.account!,
           catalog: catalog,
+          onFavorites: onFavorites,
         ),
       },
     );
@@ -200,11 +207,13 @@ class _AccountForm extends StatefulWidget {
     required this.session,
     required this.account,
     required this.catalog,
+    required this.onFavorites,
   });
 
   final SessionController session;
   final Account account;
   final CatalogRepository catalog;
+  final VoidCallback? onFavorites;
 
   @override
   State<_AccountForm> createState() => _AccountFormState();
@@ -326,6 +335,12 @@ class _AccountFormState extends State<_AccountForm> {
                       : () => _save(genres != null && genres.isNotEmpty),
                   child: const Text('Save profile'),
                 ),
+                if (widget.onFavorites != null)
+                  OutlinedButton.icon(
+                    onPressed: session.busy ? null : widget.onFavorites,
+                    icon: const Icon(Icons.favorite_outline),
+                    label: const Text('Favorites'),
+                  ),
                 TextButton(
                   onPressed: session.busy ? null : session.signOut,
                   child: const Text('Sign out'),
@@ -356,4 +371,67 @@ class _AccountError extends StatelessWidget {
       ),
     );
   }
+}
+
+Future<bool> requireSignIn(
+  BuildContext context,
+  SessionController session,
+) async {
+  if (session.status == SessionStatus.signedIn) return true;
+  final result = await Navigator.of(context).push<bool>(
+    MaterialPageRoute(builder: (_) => _SignInPrompt(session: session)),
+  );
+  return result == true && session.status == SessionStatus.signedIn;
+}
+
+class _SignInPrompt extends StatefulWidget {
+  const _SignInPrompt({required this.session});
+
+  final SessionController session;
+
+  @override
+  State<_SignInPrompt> createState() => _SignInPromptState();
+}
+
+class _SignInPromptState extends State<_SignInPrompt> {
+  @override
+  void initState() {
+    super.initState();
+    widget.session.addListener(_sessionChanged);
+  }
+
+  void _sessionChanged() {
+    if (widget.session.status == SessionStatus.signedIn &&
+        ModalRoute.of(context)?.isCurrent == true) {
+      Navigator.of(context).pop(true);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.session.removeListener(_sessionChanged);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Your account')),
+    body: SafeArea(
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              ListenableBuilder(
+                listenable: widget.session,
+                builder: (_, _) => _AccessForm(session: widget.session),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }

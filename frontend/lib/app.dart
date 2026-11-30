@@ -11,6 +11,8 @@ import 'features/accounts/session_store.dart';
 import 'features/catalog/catalog_controller.dart';
 import 'features/catalog/catalog_repository.dart';
 import 'features/catalog/catalog_view.dart';
+import 'features/engagement/engagement_pages.dart';
+import 'features/engagement/engagement_repository.dart';
 import 'features/readiness/health_controller.dart';
 import 'features/readiness/health_repository.dart';
 import 'shared/brand_mark.dart';
@@ -22,12 +24,14 @@ class LadoBApp extends StatelessWidget {
     this.accounts,
     this.sessionStore,
     this.catalog,
+    this.engagement,
   });
 
   final HealthRepository healthRepository;
   final AccountRepository? accounts;
   final SessionStore? sessionStore;
   final CatalogRepository? catalog;
+  final EngagementRepository? engagement;
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +44,7 @@ class LadoBApp extends StatelessWidget {
         accounts: accounts,
         sessionStore: sessionStore,
         catalog: catalog,
+        engagement: engagement,
       ),
     );
   }
@@ -81,12 +86,14 @@ class _Shell extends StatefulWidget {
     required this.accounts,
     required this.sessionStore,
     required this.catalog,
+    required this.engagement,
   });
 
   final HealthRepository healthRepository;
   final AccountRepository? accounts;
   final SessionStore? sessionStore;
   final CatalogRepository? catalog;
+  final EngagementRepository? engagement;
 
   @override
   State<_Shell> createState() => _ShellState();
@@ -149,6 +156,14 @@ class _ShellState extends State<_Shell> {
               ],
             ),
             actions: [
+              if (widget.engagement != null &&
+                  _session != null &&
+                  widget.catalog != null)
+                IconButton(
+                  tooltip: 'Notifications',
+                  icon: const Icon(Icons.notifications_outlined),
+                  onPressed: _openInbox,
+                ),
               IconButton(
                 tooltip: 'Credits and licenses',
                 icon: const Icon(Icons.info_outline),
@@ -212,22 +227,67 @@ class _ShellState extends State<_Shell> {
     );
   }
 
+  Future<void> _openInbox() async {
+    final session = _session;
+    final engagement = widget.engagement;
+    final catalog = widget.catalog;
+    if (session == null || engagement == null || catalog == null) return;
+    if (!await requireSignIn(context, session) || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => InboxPage(
+          session: session,
+          repository: engagement,
+          catalog: catalog,
+        ),
+      ),
+    );
+  }
+
   Widget _destination() {
     final catalog = widget.catalog;
+    final engagement = widget.engagement;
+    final session = _session;
     return switch (_selected) {
       _Destination.home => _Home(
         health: _health,
         onBrowse: catalog == null
             ? null
             : () => _select(_Destination.movies.index),
-        onProfile: _session == null
+        onProfile: session == null
             ? null
             : () => _select(_Destination.profile.index),
+        onEvents: engagement == null
+            ? null
+            : () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => EventsPage(repository: engagement),
+                ),
+              ),
       ),
       _Destination.movies when _catalog != null && catalog != null =>
-        CatalogView(controller: _catalog, repository: catalog),
-      _Destination.profile when _session != null && catalog != null =>
-        ProfileView(session: _session, catalog: catalog),
+        CatalogView(
+          controller: _catalog,
+          repository: catalog,
+          engagement: engagement,
+          session: session,
+        ),
+      _Destination.profile when session != null && catalog != null =>
+        ProfileView(
+          session: session,
+          catalog: catalog,
+          onFavorites: engagement == null
+              ? null
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => FavoritesPage(
+                      session: session,
+                      repository: engagement,
+                      catalog: catalog,
+                    ),
+                  ),
+                ),
+        ),
       _ => _Preview(destination: _selected),
     };
   }
@@ -276,10 +336,16 @@ class _Credits extends StatelessWidget {
 }
 
 class _Home extends StatelessWidget {
-  const _Home({required this.health, this.onBrowse, this.onProfile});
+  const _Home({
+    required this.health,
+    this.onBrowse,
+    this.onProfile,
+    this.onEvents,
+  });
   final HealthController health;
   final VoidCallback? onBrowse;
   final VoidCallback? onProfile;
+  final VoidCallback? onEvents;
 
   @override
   Widget build(BuildContext context) {
@@ -336,6 +402,11 @@ class _Home extends StatelessWidget {
                 onPressed: onBrowse,
                 child: const Text('Browse movies'),
               ),
+              if (onEvents != null)
+                OutlinedButton(
+                  onPressed: onEvents,
+                  child: const Text('Cinema events'),
+                ),
               if (onProfile != null)
                 OutlinedButton(
                   onPressed: onProfile,

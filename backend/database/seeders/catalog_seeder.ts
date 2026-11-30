@@ -1,6 +1,7 @@
 import { BaseSeeder } from '@adonisjs/lucid/seeders'
 import db from '@adonisjs/lucid/services/db'
 import { catalogToday } from '../../app/services/catalog.js'
+import { syncAnnouncement } from '../../app/services/announcements.js'
 
 export default class CatalogSeeder extends BaseSeeder {
   async run() {
@@ -28,8 +29,10 @@ export default class CatalogSeeder extends BaseSeeder {
             catalog_rating: film.rating,
             popularity: film.popularity,
           })
-          local = { id }
+          local = { id, release_date: release.toISODate() }
         }
+        const isFuture = local.release_date != null && local.release_date > today.toISODate()!
+        await syncAnnouncement(trx, 'release', local.id, isFuture ? (local.title ?? film.title) : null)
         for (const name of film.genres) {
           await trx.knexQuery().table('genres').insert({ name }).onConflict('name').ignore()
           const genre = await trx.from('genres').where('name', name).select('id').firstOrFail()

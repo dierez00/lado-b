@@ -1,5 +1,7 @@
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
+import { syncAnnouncement } from './announcements.js'
+import { catalogToday } from './catalog.js'
 
 type JsonRecord = Record<string, unknown>
 
@@ -127,6 +129,9 @@ export async function importTmdbMovie(id: number, fetchMovie: (id: number) => Pr
         movie_id: film.id, genre_id: genreId,
       })))
     }
+    const today = catalogToday().toISODate()!
+    const future = result.movie.release_date !== null && result.movie.release_date > today
+    await syncAnnouncement(trx, 'release', Number(film.id), future ? result.movie.title : null)
     return Number(film.id)
   })
 }

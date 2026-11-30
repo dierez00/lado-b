@@ -9,6 +9,7 @@ import 'core/network/api_origin.dart';
 import 'features/accounts/account_repository.dart';
 import 'features/accounts/session_store.dart';
 import 'features/catalog/catalog_repository.dart';
+import 'features/engagement/engagement_repository.dart';
 import 'features/readiness/health_repository.dart';
 
 void main() {
@@ -38,6 +39,7 @@ class _EntryPointState extends State<_EntryPoint> {
   late final _api = ApiClient(_httpClient, _origin);
   late final _accounts = AccountRepository(_api);
   late final _catalog = CatalogRepository(_api);
+  late final _engagement = EngagementRepository(_api);
   late final _sessionStore = SecureSessionStore(_origin);
 
   Uri? _apiOrigin() {
@@ -66,6 +68,7 @@ class _EntryPointState extends State<_EntryPoint> {
       accounts: _accounts,
       sessionStore: _sessionStore,
       catalog: _catalog,
+      engagement: _engagement,
     );
   }
 }
