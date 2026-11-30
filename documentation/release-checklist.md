@@ -9,7 +9,7 @@ still unobserved.
 
 | Item | Status | Owner action |
 | --- | --- | --- |
-| Android device or emulator regression | PARTIAL — 24 of 29 flows PASS on a physical phone; 21 (audibility), 26, 27, 28 need a person at the device; 10 needs TMDB data | Finish the open rows below |
+| Android device or emulator regression | PASS with one partial — 28 of 29 flows PASS on a physical phone; flow 10 (opening a trailer link) needs TMDB data | Re-run flow 10 after a live TMDB import |
 | iOS device or simulator regression | PENDING | Run section B (needs Xcode) |
 | Hosted GitHub Actions CI | PASS — run 46372491041 on `main` (`758a29b`), success in 1m34s | Keep green on later pushes |
 | Live TMDB import | PENDING | Needs an authorized token in `backend/.env` only |
@@ -62,14 +62,14 @@ Mark each cell PASS, FAIL (note the defect) or N/A.
 | 18 | Seat conflict (second device or API) | Message shown; free seats kept | PASS — C1 taken via API meanwhile: "Some seats were just taken. We kept the available choices."; B5 stayed free | |
 | 19 | Admin: CRUD movie, event, room, showtime | Each saves; protected change refused | PASS — created movie, room, showtime and event; edited a movie; deleted an event; deleting a film with screenings refused. Note: start times must be typed as ISO with UTC offset | |
 | 20 | Member cannot see Cinema management | Entry absent; API returns 403 | PASS — no Cinema management entry; `GET /admin/movies` returned 403 | |
-| 21 | ON AIR: pick station, Play introduction | Audible clip; transcript readable | PARTIAL — transcript readable; Android reported the app's AudioTrack `started`. A person must confirm it is audible | |
+| 21 | ON AIR: pick station, Play introduction | Audible clip; transcript readable | PASS — Android reported the app's AudioTrack `started`; the owner heard the narration and it matched the transcript | |
 | 22 | Switch station or tab while playing | Audio stops | PASS — station or tab switch released the player | |
 | 23 | Background the app while playing | Audio stops | PASS — Home key released the player; Play shown on return | |
 | 24 | For You with two profiles | Different results; reasons shown | PASS — different first pick, set and reasons for the two profiles; saved film excluded | |
 | 25 | Station recommendations | Filtered to station genre | PASS — Orbital Signal → Science fiction only; After Dark → Mystery only | |
-| 26 | Large text and small phone | No overflow; labels readable | | |
-| 27 | Screen reader (TalkBack / VoiceOver) | Tabs, buttons, seats announced | | |
-| 28 | Rotate or tablet width | Layout adapts | | |
+| 26 | Large text and small phone | No overflow; labels readable | PASS — system font 130 % (maximum): owner checked Home, Movies, details, Profile; seat map (8 per row) scrolls horizontally to A8. Note: the eighth seat is off-screen with only a clipped icon as a hint; the Seat list toggle is the accessible alternative | |
+| 27 | Screen reader (TalkBack / VoiceOver) | Tabs, buttons, seats announced | PASS — owner ran TalkBack: tabs, Profile buttons, seats and admin form fields announced with their names ("edit box, Movie title") | |
+| 28 | Rotate or tablet width | Layout adapts | PASS — owner rotated Movies, Profile and ON AIR to landscape and back; no overflow, navigation stayed visible | |
 | 29 | Release/profile build | Refuses non-HTTPS `API_BASE_URL` | PASS — profile build with `http://` discarded the origin and never used it. Note: message reads "Start the local API", which misleads for a configuration error | |
 
 Release signing for Android distribution is not configured; it needs a
@@ -113,7 +113,7 @@ Backup answers to prepare:
 
 | Gate | Result | Date | Who |
 | --- | --- | --- | --- |
-| No blocking mandatory-flow defects on Android | | | |
+| No blocking mandatory-flow defects on Android | PASS — no blocking defect; minor usability notes in flows 3, 19, 26 and 29 | 2026-11-30 | Project owner with Claude Code over adb |
 | No blocking mandatory-flow defects on iOS | | | |
 | Demo rehearsed within 20 minutes | | | |
 | Instructor confirmed the PLUS | | | |
