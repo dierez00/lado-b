@@ -1,0 +1,57 @@
+[
+  {
+    "slug": "orbital",
+    "name": "Orbital Signal",
+    "frequency": "88.7",
+    "genre": "Science fiction",
+    "tagline": "Cinema from the edge of the signal.",
+    "segments": [
+      {
+        "title": "Signal acquired",
+        "transcript": "This is Orbital Signal. Somewhere beyond the runway lights, a relay is still transmitting. Start with Signal at Midnight and follow the sound into the city.",
+        "assetKey": "orbital-intro",
+        "movie": "Signal at Midnight",
+        "soundtrack": { "slug": "the-last-carrier", "title": "The Last Carrier", "credit": "Fictional score credit: Glass Relay" }
+      },
+      {
+        "title": "An open channel",
+        "transcript": "A relay crew follows one transmission to a silent station. Open the film for the story; this note has no audio recording.",
+        "assetKey": null,
+        "movie": "Orbit No. 7",
+        "soundtrack": { "slug": "the-relay-hums", "title": "The Relay Hums", "credit": "Fictional score credit: Glass Relay" }
+      }
+    ]
+  },
+  {
+    "slug": "after-dark",
+    "name": "After Dark",
+    "frequency": "94.3",
+    "genre": "Mystery",
+    "tagline": "Unanswered calls and unmarked reels.",
+    "segments": [
+      {
+        "title": "The line stays open",
+        "transcript": "You are tuned to After Dark. A conductor takes the last train with music still coming through the walls. Find the clue in A Light Between Stations.",
+        "assetKey": "after-dark-intro",
+        "movie": "A Light Between Stations",
+        "soundtrack": { "slug": "a-light-on-the-platform", "title": "A Light on the Platform", "credit": "Fictional score credit: The Night Ledger" }
+      }
+    ]
+  },
+  {
+    "slug": "house-lights",
+    "name": "House Lights",
+    "frequency": "103.5",
+    "genre": "Drama",
+    "tagline": "Human stories after the screen goes dark.",
+    "segments": [
+      {
+        "title": "One more screening",
+        "transcript": "Welcome to House Lights. Before they close the doors on a neighborhood cinema, one missing reel changes the program. Meet The Last Projectionist.",
+        "assetKey": "house-lights-intro",
+        "movie": "The Last Projectionist",
+        "soundtrack": { "slug": "the-room-empties", "title": "The Room Empties", "credit": "Fictional score credit: Silver Seats" }
+      }
+    ]
+  }
+]

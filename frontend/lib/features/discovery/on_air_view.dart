@@ -1,0 +1,387 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/theme/lado_b_theme.dart';
+import 'discovery_repository.dart';
+import 'radio_playback.dart';
+
+class OnAirView extends StatefulWidget {
+  const OnAirView({
+    super.key,
+    required this.repository,
+    required this.onMovie,
+    required this.onFrequency,
+    this.createAudio = JustAudioRadio.new,
+  });
+
+  final DiscoveryRepository repository;
+  final void Function(int movieId) onMovie;
+  final void Function(RadioStation station) onFrequency;
+  final RadioAudio Function() createAudio;
+
+  @override
+  State<OnAirView> createState() => _OnAirViewState();
+}
+
+class _OnAirViewState extends State<OnAirView> with WidgetsBindingObserver {
+  late final RadioPlayback _playback;
+  Future<List<RadioSegment>>? _program;
+  List<RadioStation> _stations = const [];
+  RadioStation? _station;
+  bool _loading = true;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _playback = RadioPlayback(widget.createAudio());
+    unawaited(_load());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ModalRoute.of(context)?.isCurrent == false) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _playback.silence();
+      });
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) _playback.silence();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _playback.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    try {
+      final list = await widget.repository.stations();
+      if (!mounted) return;
+      setState(() => _stations = list);
+      if (list.firstOrNull case final station?) _tune(station);
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _tune(RadioStation station) {
+    _playback.silence();
+    setState(() {
+      _station = station;
+      _program = widget.repository.program(station.id);
+    });
+  }
+
+  void _openMovie(int movieId) {
+    _playback.silence();
+    widget.onMovie(movieId);
+  }
+
+  void _openFrequency(RadioStation station) {
+    _playback.silence();
+    widget.onFrequency(station);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final station = _station;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'FICTIONAL CINEMA RADIO',
+          style: theme.textTheme.labelLarge?.copyWith(
+            letterSpacing: 2,
+            color: LadoBColors.accent,
+          ),
+        ),
+        Semantics(
+          header: true,
+          child: Text('ON AIR', style: theme.textTheme.headlineMedium),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Tune to a station for original film introductions and soundtrack notes.',
+        ),
+        const SizedBox(height: 20),
+        if (_loading)
+          const LinearProgressIndicator(semanticsLabel: 'Loading stations')
+        else if (_failed)
+          _DiscoveryRetry('Could not load the stations.', _load)
+        else if (station == null)
+          const Text('There are no stations to tune to yet.')
+        else ...[
+          _Dial(
+            station: station,
+            index: _stations.indexOf(station),
+            count: _stations.length,
+          ),
+          const SizedBox(height: 16),
+          Text('Choose a station', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              for (final item in _stations)
+                ChoiceChip(
+                  label: Text(item.name),
+                  selected: item.id == station.id,
+                  onSelected: (selected) {
+                    if (selected && item.id != station.id) _tune(item);
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: () => _openFrequency(station),
+            icon: const Icon(Icons.auto_awesome_outlined),
+            label: const Text('Recommendations from this station'),
+          ),
+          const SizedBox(height: 16),
+          Text('Station program', style: theme.textTheme.titleLarge),
+          FutureBuilder(
+            key: ValueKey(station.id),
+            future: _program,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const LinearProgressIndicator(
+                  semanticsLabel: 'Loading station program',
+                );
+              }
+              if (snapshot.hasError) {
+                return _DiscoveryRetry(
+                  'Could not load the station program.',
+                  () => _tune(station),
+                );
+              }
+              final items = snapshot.data ?? const <RadioSegment>[];
+              if (items.isEmpty) {
+                return const Text('This station has no program yet.');
+              }
+              return Column(
+                children: [
+                  for (final segment in items)
+                    _ProgramCard(
+                      segment: segment,
+                      playback: _playback,
+                      onMovie: _openMovie,
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _Dial extends StatelessWidget {
+  const _Dial({
+    required this.station,
+    required this.index,
+    required this.count,
+  });
+  final RadioStation station;
+  final int index;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    color: LadoBColors.surface,
+    margin: EdgeInsets.zero,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            station.genre.name.toUpperCase(),
+            style: const TextStyle(
+              letterSpacing: 2,
+              color: LadoBColors.station,
+            ),
+          ),
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: station.frequency,
+                  style: Theme.of(context).textTheme.displayLarge,
+                ),
+                const TextSpan(text: '  FM'),
+              ],
+            ),
+            semanticsLabel: '${station.frequency} FM',
+          ),
+          const SizedBox(height: 6),
+          ExcludeSemantics(
+            child: SizedBox(
+              width: double.infinity,
+              height: 26,
+              child: CustomPaint(
+                painter: _Ticks(
+                  count <= 1 ? .5 : .14 + .72 * index / (count - 1),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(station.name, style: Theme.of(context).textTheme.titleLarge),
+          Text(station.tagline),
+        ],
+      ),
+    ),
+  );
+}
+
+class _Ticks extends CustomPainter {
+  const _Ticks(this.position);
+  final double position;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rule = Paint()..color = LadoBColors.station.withValues(alpha: .6);
+    canvas.drawLine(
+      Offset(0, size.height),
+      Offset(size.width, size.height),
+      rule,
+    );
+    for (var i = 0; i <= 24; i++) {
+      final x = i * size.width / 24;
+      canvas.drawLine(
+        Offset(x, size.height - (i % 4 == 0 ? 16 : 7)),
+        Offset(x, size.height),
+        rule,
+      );
+    }
+    final x = size.width * position;
+    canvas.drawLine(
+      Offset(x, 0),
+      Offset(x, size.height),
+      Paint()
+        ..color = LadoBColors.accent
+        ..strokeWidth = 3,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _Ticks oldDelegate) =>
+      oldDelegate.position != position;
+}
+
+class _ProgramCard extends StatelessWidget {
+  const _ProgramCard({
+    required this.segment,
+    required this.playback,
+    required this.onMovie,
+  });
+  final RadioSegment segment;
+  final RadioPlayback playback;
+  final void Function(int) onMovie;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(segment.title, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          if (!playback.supports(segment))
+            const Text(
+              'Audio is unavailable for this entry. Read the transcript below.',
+            )
+          else
+            ListenableBuilder(
+              listenable: playback,
+              builder: (context, _) {
+                final active = playback.activeSegmentId == segment.id;
+                final state = active ? playback.state : RadioState.idle;
+                final label = switch (state) {
+                  RadioState.loading => 'Loading introduction…',
+                  RadioState.playing => 'Pause introduction',
+                  RadioState.paused => 'Resume introduction',
+                  RadioState.failed => 'Retry introduction',
+                  RadioState.idle => 'Play introduction',
+                };
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: state == RadioState.loading
+                          ? null
+                          : () => playback.toggle(segment),
+                      icon: Icon(
+                        state == RadioState.playing
+                            ? Icons.pause
+                            : Icons.play_arrow,
+                      ),
+                      label: Text(
+                        label,
+                        semanticsLabel: '$label: ${segment.title}',
+                      ),
+                    ),
+                    if (state == RadioState.failed)
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          'Audio could not play. The transcript and film are still available.',
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          const SizedBox(height: 8),
+          Text('Transcript', style: Theme.of(context).textTheme.labelLarge),
+          Text(segment.transcript),
+          if (segment.soundtrack case final score?) ...[
+            const SizedBox(height: 8),
+            Text('Soundtrack note: ${score.title}'),
+            Text(score.credit),
+          ],
+          if (segment.movie case final movie?)
+            TextButton(
+              onPressed: () => onMovie(movie.id),
+              child: Text('Open ${movie.title}'),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _DiscoveryRetry extends StatelessWidget {
+  const _DiscoveryRetry(this.message, this.retry);
+  final String message;
+  final VoidCallback retry;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(message),
+      TextButton(onPressed: retry, child: const Text('Try again')),
+    ],
+  );
+}

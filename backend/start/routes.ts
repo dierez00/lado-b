@@ -70,3 +70,11 @@ router.group(() => {
   router.patch('/showtimes/:id', [AdminController, 'updateShowtime']).where('id', router.matchers.number())
   router.delete('/showtimes/:id', [AdminController, 'deleteShowtime']).where('id', router.matchers.number())
 }).prefix('/admin')
+
+const RadioController = () => import('#controllers/radio_controller')
+const RecommendationsController = () => import('#controllers/recommendations_controller')
+
+router.get('/radio/stations', [RadioController, 'stations'])
+router.get('/radio/stations/:id/program', [RadioController, 'program']).where('id', router.matchers.number())
+router.get('/movies/:id/soundtracks', [RadioController, 'soundtracks']).where('id', router.matchers.number())
+router.get('/recommendations', [RecommendationsController, 'show'])

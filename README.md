@@ -3,7 +3,8 @@
 A mobile cinema discovery and simulated booking app. This slice includes a
 Flutter film archive with accounts, an event program, venue-local showtimes,
 simulated seat booking, and administrator forms, all backed by the AdonisJS
-6/MySQL API. ON AIR and personalized recommendations remain future work.
+6/MySQL API. ON AIR presents three scripted stations with local introductions;
+YOUR FREQUENCY ranks movies by each member's tastes and explains why.
 
 ## Run the app locally
 
@@ -53,10 +54,11 @@ dart run tool/check_backend.dart http://127.0.0.1:3333
 dart run tool/check_accounts_catalog.dart http://127.0.0.1:3333
 dart run tool/check_engagement.dart http://127.0.0.1:3333
 dart run tool/check_cinema.dart http://127.0.0.1:3333
+dart run tool/check_discovery.dart http://127.0.0.1:3333
 flutter run
 ```
 
-The fictional catalog, event, and cinema seeds need no network credentials.
+The fictional catalog, event, cinema, and radio seeds need no network credentials.
 The smoke checks use disposable accounts and revoke their sessions; the cinema
 check leaves one simulated booking. Run them only against a local test database.
 For the admin forms, register an account, then use
@@ -83,5 +85,6 @@ Profile and release builds require an explicitly configured HTTPS
 Read the [accounts and catalog contract](documentation/accounts-catalog.md),
 [engagement and events contract](documentation/engagement-events.md),
 [cinema and booking contract](documentation/cinema-booking.md),
+[radio and recommendations contract](documentation/radio-discovery.md),
 [foundation architecture](documentation/foundation.md),
 [brand guide](documentation/identity.md), and [next work units](odd/tasks/lado-b.md).

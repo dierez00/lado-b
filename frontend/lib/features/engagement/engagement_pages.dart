@@ -6,6 +6,7 @@ import '../accounts/session_controller.dart';
 import '../catalog/catalog_repository.dart';
 import '../catalog/catalog_view.dart';
 import '../cinema/cinema_repository.dart';
+import '../discovery/discovery_repository.dart';
 import 'engagement_repository.dart';
 
 class EventsPage extends StatelessWidget {
@@ -115,11 +116,13 @@ class FavoritesPage extends StatefulWidget {
     required this.repository,
     required this.catalog,
     this.cinema,
+    this.discovery,
   });
   final SessionController session;
   final EngagementRepository repository;
   final CatalogRepository catalog;
   final CinemaRepository? cinema;
+  final DiscoveryRepository? discovery;
 
   @override
   State<FavoritesPage> createState() => _FavoritesPageState();
@@ -139,6 +142,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
           engagement: widget.repository,
           session: widget.session,
           cinema: widget.cinema,
+          discovery: widget.discovery,
         ),
       ),
     );
@@ -177,11 +181,13 @@ class InboxPage extends StatefulWidget {
     required this.repository,
     required this.catalog,
     this.cinema,
+    this.discovery,
   });
   final SessionController session;
   final EngagementRepository repository;
   final CatalogRepository catalog;
   final CinemaRepository? cinema;
+  final DiscoveryRepository? discovery;
 
   @override
   State<InboxPage> createState() => _InboxPageState();
@@ -216,6 +222,7 @@ class _InboxPageState extends State<InboxPage> {
                   engagement: widget.repository,
                   session: widget.session,
                   cinema: widget.cinema,
+                  discovery: widget.discovery,
                 ),
         ),
       );

@@ -1,4 +1,5 @@
 import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
 
 export const marketZone = 'America/Mexico_City'
@@ -26,11 +27,11 @@ export function catalogToday() {
   return DateTime.now().setZone(marketZone).startOf('day')
 }
 
-export async function genresForMovies(movieIds: number[]) {
+export async function genresForMovies(movieIds: number[], source: typeof db | TransactionClientContract = db) {
   const genres = new Map<number, GenreSummary[]>()
   if (movieIds.length === 0) return genres
 
-  const rows = await db.from('movie_genres as mg')
+  const rows = await source.from('movie_genres as mg')
     .join('genres as g', 'mg.genre_id', 'g.id')
     .whereIn('mg.movie_id', movieIds).orderBy('g.name')
     .select('mg.movie_id', 'g.id', 'g.name')

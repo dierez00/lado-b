@@ -15,6 +15,9 @@ import 'features/cinema/admin_pages.dart';
 import 'features/cinema/admin_repository.dart';
 import 'features/cinema/cinema_pages.dart';
 import 'features/cinema/cinema_repository.dart';
+import 'features/discovery/discovery_repository.dart';
+import 'features/discovery/frequency_view.dart';
+import 'features/discovery/on_air_view.dart';
 import 'features/engagement/engagement_pages.dart';
 import 'features/engagement/engagement_repository.dart';
 import 'features/readiness/health_controller.dart';
@@ -31,6 +34,7 @@ class LadoBApp extends StatelessWidget {
     this.engagement,
     this.cinema,
     this.admin,
+    this.discovery,
   });
 
   final HealthRepository healthRepository;
@@ -40,6 +44,7 @@ class LadoBApp extends StatelessWidget {
   final EngagementRepository? engagement;
   final CinemaRepository? cinema;
   final AdminRepository? admin;
+  final DiscoveryRepository? discovery;
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +60,7 @@ class LadoBApp extends StatelessWidget {
         engagement: engagement,
         cinema: cinema,
         admin: admin,
+        discovery: discovery,
       ),
     );
   }
@@ -99,6 +105,7 @@ class _Shell extends StatefulWidget {
     required this.engagement,
     required this.cinema,
     required this.admin,
+    required this.discovery,
   });
 
   final HealthRepository healthRepository;
@@ -108,6 +115,7 @@ class _Shell extends StatefulWidget {
   final EngagementRepository? engagement;
   final CinemaRepository? cinema;
   final AdminRepository? admin;
+  final DiscoveryRepository? discovery;
 
   @override
   State<_Shell> createState() => _ShellState();
@@ -254,6 +262,59 @@ class _ShellState extends State<_Shell> {
           repository: engagement,
           catalog: catalog,
           cinema: widget.cinema,
+          discovery: widget.discovery,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openDiscoveryMovie(int id) async {
+    final catalog = widget.catalog;
+    if (!mounted || catalog == null) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MovieDetail(
+          movieId: id,
+          repository: catalog,
+          session: _session,
+          engagement: widget.engagement,
+          cinema: widget.cinema,
+          discovery: widget.discovery,
+        ),
+      ),
+    );
+  }
+
+  void _openStationFrequency(RadioStation station) {
+    final discovery = widget.discovery;
+    final session = _session;
+    if (discovery == null || session == null) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (routeContext) => Scaffold(
+          appBar: AppBar(title: const Text('Station recommendations')),
+          body: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: ListView(
+                  padding: const EdgeInsets.all(20),
+                  children: [
+                    FrequencyView(
+                      repository: discovery,
+                      session: session,
+                      station: station,
+                      onMovie: _openDiscoveryMovie,
+                      onPreferences: () {
+                        Navigator.of(routeContext).pop();
+                        _select(_Destination.profile.index);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -265,12 +326,16 @@ class _ShellState extends State<_Shell> {
     final session = _session;
     final cinema = widget.cinema;
     final admin = widget.admin;
+    final discovery = widget.discovery;
     return switch (_selected) {
       _Destination.home => _Home(
         health: _health,
         onBrowse: catalog == null
             ? null
             : () => _select(_Destination.movies.index),
+        onRadio: discovery == null
+            ? null
+            : () => _select(_Destination.radio.index),
         onProfile: session == null
             ? null
             : () => _select(_Destination.profile.index),
@@ -289,6 +354,19 @@ class _ShellState extends State<_Shell> {
           engagement: engagement,
           session: session,
           cinema: cinema,
+          discovery: discovery,
+        ),
+      _Destination.radio when discovery != null => OnAirView(
+        repository: discovery,
+        onMovie: _openDiscoveryMovie,
+        onFrequency: _openStationFrequency,
+      ),
+      _Destination.forYou when discovery != null && session != null =>
+        FrequencyView(
+          repository: discovery,
+          session: session,
+          onMovie: _openDiscoveryMovie,
+          onPreferences: () => _select(_Destination.profile.index),
         ),
       _Destination.profile when session != null && catalog != null =>
         ProfileView(
@@ -323,6 +401,7 @@ class _ShellState extends State<_Shell> {
                       repository: engagement,
                       catalog: catalog,
                       cinema: cinema,
+                      discovery: discovery,
                     ),
                   ),
                 ),
@@ -380,11 +459,13 @@ class _Home extends StatelessWidget {
     this.onBrowse,
     this.onProfile,
     this.onEvents,
+    this.onRadio,
   });
   final HealthController health;
   final VoidCallback? onBrowse;
   final VoidCallback? onProfile;
   final VoidCallback? onEvents;
+  final VoidCallback? onRadio;
 
   @override
   Widget build(BuildContext context) {
@@ -445,6 +526,11 @@ class _Home extends StatelessWidget {
                 OutlinedButton(
                   onPressed: onEvents,
                   child: const Text('Cinema events'),
+                ),
+              if (onRadio != null)
+                OutlinedButton(
+                  onPressed: onRadio,
+                  child: const Text('Tune in to ON AIR'),
                 ),
               if (onProfile != null)
                 OutlinedButton(

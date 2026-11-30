@@ -1,0 +1,42 @@
+{
+  "info": {
+    "name": "LADO B — ON AIR and YOUR FREQUENCY",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "List scripted radio stations",
+      "request": { "method": "GET", "url": "{{baseUrl}}/radio/stations" }
+    },
+    {
+      "name": "Read the ordered station program",
+      "request": { "method": "GET", "url": "{{baseUrl}}/radio/stations/{{stationId}}/program" }
+    },
+    {
+      "name": "Read film soundtrack notes",
+      "request": { "method": "GET", "url": "{{baseUrl}}/movies/{{movieId}}/soundtracks" }
+    },
+    {
+      "name": "Read my recommendations",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/recommendations",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{memberToken}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "Read my station-specific recommendations",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/recommendations?stationId={{stationId}}",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{memberToken}}", "type": "string" }] }
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:3333" },
+    { "key": "stationId", "value": "" },
+    { "key": "movieId", "value": "" },
+    { "key": "memberToken", "value": "" }
+  ]
+}

@@ -7,6 +7,8 @@ import '../../core/theme/lado_b_theme.dart';
 import '../accounts/session_controller.dart';
 import '../cinema/cinema_pages.dart';
 import '../cinema/cinema_repository.dart';
+import '../discovery/discovery_repository.dart';
+import '../discovery/frequency_view.dart';
 import '../engagement/engagement_repository.dart';
 import '../engagement/movie_engagement.dart';
 import 'catalog_controller.dart';
@@ -20,6 +22,7 @@ class CatalogView extends StatefulWidget {
     this.engagement,
     this.session,
     this.cinema,
+    this.discovery,
   });
 
   final CatalogController controller;
@@ -27,6 +30,7 @@ class CatalogView extends StatefulWidget {
   final EngagementRepository? engagement;
   final SessionController? session;
   final CinemaRepository? cinema;
+  final DiscoveryRepository? discovery;
 
   @override
   State<CatalogView> createState() => _CatalogViewState();
@@ -49,6 +53,7 @@ class _CatalogViewState extends State<CatalogView> {
           engagement: widget.engagement,
           session: widget.session,
           cinema: widget.cinema,
+          discovery: widget.discovery,
         ),
       ),
     );
@@ -368,6 +373,7 @@ class MovieDetail extends StatefulWidget {
     this.engagement,
     this.session,
     this.cinema,
+    this.discovery,
   });
 
   final int movieId;
@@ -376,6 +382,7 @@ class MovieDetail extends StatefulWidget {
   final EngagementRepository? engagement;
   final SessionController? session;
   final CinemaRepository? cinema;
+  final DiscoveryRepository? discovery;
 
   @override
   State<MovieDetail> createState() => _MovieDetailState();
@@ -530,6 +537,12 @@ class _MovieDetailState extends State<MovieDetail> {
                             ),
                           ),
                         ),
+                      ),
+                    if (widget.discovery case final discovery?)
+                      MovieSoundtracks(
+                        key: ValueKey(movie.id),
+                        repository: discovery,
+                        movieId: movie.id,
                       ),
                     if (movie.source == 'tmdb')
                       const Text(
