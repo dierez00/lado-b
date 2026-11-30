@@ -6,12 +6,16 @@ simulated seat booking, and administrator forms, all backed by the AdonisJS
 6/MySQL API. ON AIR presents three scripted stations with local introductions;
 YOUR FREQUENCY ranks movies by each member's tastes and explains why.
 
-## Run the app locally
+## Prerequisites
 
-Use Node **22.22.3** (`nvm use`), Flutter **3.50.1**, and a local Docker engine
-or MySQL **8.4** server. Running the mobile shell needs an Android device or
-emulator, or Xcode and an iOS simulator. A host-network check below also works
-without a mobile SDK.
+| Tool | Version | Needed for |
+| --- | --- | --- |
+| Node.js | 22.22.3 (`nvm use` reads `.nvmrc`) | API |
+| Docker engine, or a local MySQL server | MySQL **8.4** (CI and reports use 8.4.13) | Database |
+| Flutter | 3.50.1 (`frontend/.fvmrc`) | Mobile app and smoke checks |
+| Android device or emulator; or Xcode and an iOS simulator | Current stable | Running the app. The host-network checks below work without them. |
+
+## Run the app locally
 
 From the repo root, run once on a fresh checkout to generate local credentials
 and start MySQL. Choose a different loopback port if 3307 is already in use, and
@@ -74,17 +78,30 @@ Profile and release builds require an explicitly configured HTTPS
 
 ## Verify and resume
 
-- Backend: `npm run typecheck`, `npm test` while the migrated MySQL is running,
-  and `npm run build`, from `backend/`. If the dev API is already running, use
-  another port for the test server, e.g. `PORT=3340 npm test`.
-- Frontend: `flutter analyze` and `flutter test`, from `frontend/`.
-- Stop the dev API with `Ctrl+C` and stop the database with
-  `docker stop lado-b-mysql`. To resume an existing dev database use
-  `docker start lado-b-mysql`; do not regenerate its password or app key.
+| Where | Command | Notes |
+| --- | --- | --- |
+| `backend/` | `npm run typecheck` | No database needed |
+| `backend/` | `TZ=America/Monterrey npm test` | Needs the migrated, seeded MySQL. If the dev API is running, use another port, e.g. `PORT=3340` |
+| `backend/` | `npm run build` | Production output in `backend/build/` |
+| `frontend/` | `dart format --set-exit-if-changed lib test tool` | Same scope as CI |
+| `frontend/` | `flutter analyze` and `flutter test` | No API needed |
 
-Read the [accounts and catalog contract](documentation/accounts-catalog.md),
-[engagement and events contract](documentation/engagement-events.md),
-[cinema and booking contract](documentation/cinema-booking.md),
-[radio and recommendations contract](documentation/radio-discovery.md),
-[foundation architecture](documentation/foundation.md),
-[brand guide](documentation/identity.md), and [next work units](odd/tasks/lado-b.md).
+Stop the dev API with `Ctrl+C` and the database with `docker stop lado-b-mysql`.
+To resume an existing dev database use `docker start lado-b-mysql`; do not
+regenerate its password or app key. To start over, `docker rm -f lado-b-mysql`
+and delete `backend/.env`, then repeat the first command above.
+
+The last clean-install results are in the [test report](documentation/test-report.md).
+
+## Documentation
+
+| Read | For |
+| --- | --- |
+| [User manual](documentation/user-manual.md) | Member and administrator flows |
+| [API examples](documentation/api-examples.md) | Postman collections and sample requests |
+| [ERD](documentation/erd.md) | Every table and constraint |
+| [Requirement traceability](documentation/traceability.md) | Brief requirements to code, tests and evidence |
+| [Test report](documentation/test-report.md) | Observed install and test results |
+| [Release checklist](documentation/release-checklist.md) | Device regression and demo rehearsal (pending runs) |
+| Contracts: [accounts and catalog](documentation/accounts-catalog.md), [engagement and events](documentation/engagement-events.md), [cinema and booking](documentation/cinema-booking.md), [radio and recommendations](documentation/radio-discovery.md), [foundation](documentation/foundation.md) | Endpoint behavior |
+| [Brand guide](documentation/identity.md) and [work tracker](odd/tasks/lado-b.md) | Identity and project status |

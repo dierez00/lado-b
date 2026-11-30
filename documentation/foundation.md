@@ -12,22 +12,10 @@ flowchart LR
   D --> E[(MySQL InnoDB)]
 ```
 
-## Implemented data model
+## Data model
 
-```mermaid
-erDiagram
-  USERS {
-    int id PK
-    string email UK
-    string display_name
-    string password_hash
-    enum role
-    datetime created_at
-    datetime updated_at
-  }
-```
-
-The LB-01 table was intentionally empty. LB-02 adds registration and password hashing without changing this baseline schema.
+The LB-01 snapshot contained only `users`. The current schema, covering every
+migration, is documented in the [ERD](erd.md).
 
 ## Health request
 
