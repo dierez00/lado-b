@@ -75,6 +75,30 @@ App behavior:
   player. Android 13+ asks for the notification permission when playback starts;
   playback still works if it is denied. A pause from the notification ends the
   live session (live radio does not pause).
+- **Release builds and resource shrinking.** `audio_service` looks its
+  notification icons up by name at runtime, which the Android resource shrinker
+  cannot see. `frontend/android/app/src/main/res/raw/keep.xml` keeps them;
+  without it the release build never started the foreground service (LB-07.3a).
+  A test guards the file.
+- **Tuner and station navigation.** ON AIR shows an FM tuner (87.5 to 108 MHz).
+  Each station has a marker at its fictional FM label. Drag the needle (the
+  frequency shows while dragging) and release to snap to the nearest station, or
+  tap a marker. Previous and next buttons beside the tuner, a horizontal swipe on
+  the station panel, and previous/next in the mini player move along the dial.
+  **The dial wraps** (next after the last station is the first), so previous and
+  next are always enabled with two or more stations. When a station is live,
+  every one of these retunes; otherwise it only changes the station shown, and
+  nothing plays until **Listen live**. The tuner is a screen-reader slider: its
+  value reads "Orbital Signal, 88.7 FM"; increase and decrease go to the next and
+  previous station.
+- **Notification previous/next.** The player queue holds the live stream between
+  the previous and next station's primary stream, so the media notification and
+  lock screen show previous/next. just_audio prepares queue items lazily, so the
+  neighbours cost no network. Pressing a button is turned into a retune (the
+  player is paused, then `LiveRadio.skip` starts that station with its own
+  failover). If the player instead reaches the end of the live stream on its own
+  (`autoAdvance`), the app treats it as a dropped connection and fails over to
+  the next stream of the same station, never to another station.
 - **Station ID.** Playing a scripted introduction stops the live stream first
   (simplest correct behavior with one player); tune in again afterwards.
   Transcripts are unchanged.

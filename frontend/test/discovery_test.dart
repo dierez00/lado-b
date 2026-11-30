@@ -85,10 +85,14 @@ class _NoLive implements LiveAudio {
   @override
   Stream<String?> get icyTitles => const Stream.empty();
   @override
+  Stream<int> get skips => const Stream.empty();
+  @override
   Future<void> start(
     Uri url, {
     required String title,
     required String provider,
+    LiveTrack? previous,
+    LiveTrack? next,
   }) async {}
   @override
   Future<void> stop() async {}
@@ -238,6 +242,7 @@ void main() {
       expect(find.text('Read this fallback.'), findsOneWidget);
 
       await tester.ensureVisible(find.text('Open Fallback film'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Open Fallback film'));
       await tester.pumpAndSettle();
       expect(openedMovie, 98);

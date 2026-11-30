@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/lado_b_theme.dart';
 import 'discovery_repository.dart';
+import 'fm_tuner.dart';
 import 'live_radio.dart';
 import 'radio_playback.dart';
 
@@ -44,6 +45,7 @@ class _OnAirViewState extends State<OnAirView> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _playback = RadioPlayback(widget.live.clips);
+    widget.live.addListener(_followLive);
     unawaited(_load());
   }
 
@@ -62,8 +64,18 @@ class _OnAirViewState extends State<OnAirView> with WidgetsBindingObserver {
     if (state != AppLifecycleState.resumed) _playback.silence();
   }
 
+  /// A station change made outside this tab (mini player, notification, lock
+  /// screen) moves the tuner to the station that is now on air.
+  void _followLive() {
+    final onAir = widget.live.isActive ? widget.live.station : null;
+    if (!mounted || onAir == null || onAir.id == _station?.id) return;
+    final match = _stations.where((item) => item.id == onAir.id).firstOrNull;
+    if (match != null) _show(match);
+  }
+
   @override
   void dispose() {
+    widget.live.removeListener(_followLive);
     WidgetsBinding.instance.removeObserver(this);
     _playback.dispose();
     super.dispose();
@@ -78,6 +90,7 @@ class _OnAirViewState extends State<OnAirView> with WidgetsBindingObserver {
       final list = await widget.repository.stations();
       if (!mounted) return;
       setState(() => _stations = list);
+      widget.live.lineup = list;
       final playing = widget.live.station?.id;
       final initial =
           list.where((item) => item.id == playing).firstOrNull ??
@@ -97,6 +110,14 @@ class _OnAirViewState extends State<OnAirView> with WidgetsBindingObserver {
     if (live.isActive && live.station?.id != station.id) {
       unawaited(live.tune(station));
     }
+  }
+
+  /// Previous (-1) or next (+1) station; the dial wraps around.
+  void _step(int delta) {
+    final current = _station;
+    if (current == null || _stations.length < 2) return;
+    final at = _stations.indexWhere((item) => item.id == current.id);
+    _tune(_stations[(at + delta) % _stations.length]);
   }
 
   void _show(RadioStation station) {
@@ -147,16 +168,30 @@ class _OnAirViewState extends State<OnAirView> with WidgetsBindingObserver {
         else if (station == null)
           const Text('There are no stations to tune to yet.')
         else ...[
-          _Dial(
-            station: station,
-            index: _stations.indexOf(station),
-            count: _stations.length,
-          ),
-          const SizedBox(height: 12),
-          _LivePanel(
-            live: widget.live,
-            station: station,
-            openLink: widget.openLink,
+          GestureDetector(
+            // A swipe across the station panel changes station. The tuner
+            // handles its own drags, so they never reach this detector.
+            onHorizontalDragEnd: (details) {
+              final speed = details.primaryVelocity ?? 0;
+              if (speed.abs() > 300) _step(speed < 0 ? 1 : -1);
+            },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Dial(
+                  station: station,
+                  stations: _stations,
+                  onSelect: _tune,
+                  onStep: _step,
+                ),
+                const SizedBox(height: 12),
+                _LivePanel(
+                  live: widget.live,
+                  station: station,
+                  openLink: widget.openLink,
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
           Text('Choose a station', style: theme.textTheme.titleMedium),
@@ -335,95 +370,103 @@ class _LivePanel extends StatelessWidget {
 class _Dial extends StatelessWidget {
   const _Dial({
     required this.station,
-    required this.index,
-    required this.count,
+    required this.stations,
+    required this.onSelect,
+    required this.onStep,
   });
   final RadioStation station;
-  final int index;
-  final int count;
+  final List<RadioStation> stations;
+  final ValueChanged<RadioStation> onSelect;
+  final ValueChanged<int> onStep;
 
   @override
-  Widget build(BuildContext context) => Card(
-    color: LadoBColors.surface,
-    margin: EdgeInsets.zero,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            station.genre.name.toUpperCase(),
-            style: const TextStyle(
-              letterSpacing: 2,
-              color: LadoBColors.station,
-            ),
-          ),
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: station.frequency,
-                  style: Theme.of(context).textTheme.displayLarge,
-                ),
-                const TextSpan(text: '  FM'),
-              ],
-            ),
-            semanticsLabel: '${station.frequency} FM',
-          ),
-          const SizedBox(height: 6),
-          ExcludeSemantics(
-            child: SizedBox(
-              width: double.infinity,
-              height: 26,
-              child: CustomPaint(
-                painter: _Ticks(
-                  count <= 1 ? .5 : .14 + .72 * index / (count - 1),
-                ),
+  Widget build(BuildContext context) {
+    final multiple = stations.length > 1;
+    return Card(
+      color: LadoBColors.surface,
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 16, 12, 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    station.genre.name.toUpperCase(),
+                    style: const TextStyle(
+                      letterSpacing: 2,
+                      color: LadoBColors.station,
+                    ),
+                  ),
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: station.frequency,
+                          style: Theme.of(context).textTheme.displayLarge,
+                        ),
+                        const TextSpan(text: '  FM'),
+                      ],
+                    ),
+                    semanticsLabel: '${station.frequency} FM',
+                  ),
+                ],
               ),
             ),
-          ),
-          const SizedBox(height: 10),
-          Text(station.name, style: Theme.of(context).textTheme.titleLarge),
-          Text(station.tagline),
-        ],
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                IconButton(
+                  tooltip: 'Previous station',
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
+                  icon: const Icon(Icons.skip_previous),
+                  onPressed: multiple ? () => onStep(-1) : null,
+                ),
+                Expanded(
+                  child: FmTuner(
+                    stations: stations,
+                    selected: station,
+                    onSelect: onSelect,
+                    onStep: onStep,
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Next station',
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
+                  icon: const Icon(Icons.skip_next),
+                  onPressed: multiple ? () => onStep(1) : null,
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    station.name,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  Text(station.tagline),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
-}
-
-class _Ticks extends CustomPainter {
-  const _Ticks(this.position);
-  final double position;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rule = Paint()..color = LadoBColors.station.withValues(alpha: .6);
-    canvas.drawLine(
-      Offset(0, size.height),
-      Offset(size.width, size.height),
-      rule,
-    );
-    for (var i = 0; i <= 24; i++) {
-      final x = i * size.width / 24;
-      canvas.drawLine(
-        Offset(x, size.height - (i % 4 == 0 ? 16 : 7)),
-        Offset(x, size.height),
-        rule,
-      );
-    }
-    final x = size.width * position;
-    canvas.drawLine(
-      Offset(x, 0),
-      Offset(x, size.height),
-      Paint()
-        ..color = LadoBColors.accent
-        ..strokeWidth = 3,
     );
   }
-
-  @override
-  bool shouldRepaint(covariant _Ticks oldDelegate) =>
-      oldDelegate.position != position;
 }
 
 class _ProgramCard extends StatelessWidget {

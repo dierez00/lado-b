@@ -69,6 +69,26 @@ class MiniPlayer extends StatelessWidget {
               ),
               if (radio.state == LiveState.error)
                 TextButton(onPressed: radio.retry, child: const Text('Retry')),
+              if (radio.canSkip) ...[
+                IconButton(
+                  tooltip: 'Previous station',
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 48,
+                  ),
+                  icon: const Icon(Icons.skip_previous),
+                  onPressed: () => radio.skip(-1),
+                ),
+                IconButton(
+                  tooltip: 'Next station',
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 48,
+                  ),
+                  icon: const Icon(Icons.skip_next),
+                  onPressed: () => radio.skip(1),
+                ),
+              ],
               IconButton(
                 tooltip: 'Stop radio',
                 constraints: const BoxConstraints(minWidth: 48, minHeight: 48),

@@ -43,13 +43,20 @@ class _FakeLive implements LiveAudio {
   Stream<LiveSignal> get signals => signalController.stream;
   @override
   Stream<String?> get icyTitles => titleController.stream;
+  final skipController = StreamController<int>.broadcast();
+  @override
+  Stream<int> get skips => skipController.stream;
+  final neighbours = <String>[];
 
   @override
   Future<void> start(
     Uri url, {
     required String title,
     required String provider,
+    LiveTrack? previous,
+    LiveTrack? next,
   }) async {
+    neighbours.add('${previous?.title} | ${next?.title}');
     started.add(url.host.split('.').first);
     titles.add('$title | $provider');
     switch (modes[url.host.split('.').first] ?? _Mode.ok) {

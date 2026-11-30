@@ -32,19 +32,37 @@ class JustAudioRadio implements LiveAudio {
         if (_streaming) _signals.add(LiveSignal.failed);
       },
     );
+    _advances = _player.positionDiscontinuityStream.listen((event) {
+      if (event.reason == PositionDiscontinuityReason.autoAdvance) {
+        _autoAdvanced = true;
+      }
+    });
+    _indexes = _player.currentIndexStream.listen(_onIndex);
   }
 
   final AudioPlayer _player = AudioPlayer(handleInterruptions: false);
   final _signals = StreamController<LiveSignal>.broadcast();
   late final StreamSubscription<PlayerState> _states;
   late final StreamSubscription<PlaybackEvent> _errors;
+  late final StreamSubscription<PositionDiscontinuity> _advances;
+  late final StreamSubscription<int?> _indexes;
+  final _skips = StreamController<int>.broadcast();
   int _op = 0;
   bool _streaming = false;
+
+  /// Queue position of the live stream: previous station, live, next station.
+  int _home = 0;
+
+  /// Set when the player moved on by itself because the stream ended.
+  bool _autoAdvanced = false;
 
   late final RadioAudio clips = _Clips(this);
 
   @override
   Stream<LiveSignal> get signals => _signals.stream;
+
+  @override
+  Stream<int> get skips => _skips.stream;
 
   @override
   Stream<String?> get icyTitles =>
@@ -64,26 +82,57 @@ class JustAudioRadio implements LiveAudio {
     }
   }
 
+  /// A queue slot. [slot] keeps ids unique when two neighbours coincide.
+  AudioSource _source(Uri url, String title, String provider, String slot) =>
+      AudioSource.uri(
+        url,
+        tag: MediaItem(
+          id: slot.isEmpty ? url.toString() : '$url#$slot',
+          title: title,
+          artist: 'Streaming $provider',
+        ),
+      );
+
+  void _onIndex(int? index) {
+    if (!_streaming || index == null || index == _home) return;
+    // The player reports the move before it tells why; wait a turn.
+    Timer.run(() {
+      if (!_streaming) return;
+      final ended = _autoAdvanced;
+      _autoAdvanced = false;
+      _streaming = false;
+      unawaited(_player.pause().catchError((Object _) {}));
+      if (ended) {
+        // A live stream never ends: the connection dropped. Fail over.
+        _signals.add(LiveSignal.failed);
+      } else {
+        _skips.add(index < _home ? -1 : 1);
+      }
+    });
+  }
+
   @override
   Future<void> start(
     Uri url, {
     required String title,
     required String provider,
+    LiveTrack? previous,
+    LiveTrack? next,
   }) async {
     final stamp = ++_op;
     _streaming = false;
     await _player.stop();
     if (stamp != _op) return;
-    await _player.setAudioSource(
-      AudioSource.uri(
-        url,
-        tag: MediaItem(
-          id: url.toString(),
-          title: title,
-          artist: 'Streaming $provider',
-        ),
-      ),
-    );
+    // The neighbours are only there so the notification shows previous/next;
+    // just_audio prepares them lazily, so they cost no network until used.
+    _home = previous == null ? 0 : 1;
+    _autoAdvanced = false;
+    await _player.setAudioSources([
+      if (previous != null)
+        _source(previous.url, previous.title, previous.provider, 'previous'),
+      _source(url, title, provider, ''),
+      if (next != null) _source(next.url, next.title, next.provider, 'next'),
+    ], initialIndex: _home);
     if (stamp != _op) return;
     _streaming = true;
     unawaited(_player.play().catchError((Object _) {}));
@@ -101,6 +150,9 @@ class JustAudioRadio implements LiveAudio {
     _streaming = false;
     await _states.cancel();
     await _errors.cancel();
+    await _advances.cancel();
+    await _indexes.cancel();
+    await _skips.close();
     await _signals.close();
     await _player.dispose();
   }

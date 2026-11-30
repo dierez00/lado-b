@@ -25,7 +25,7 @@ and licenses.
 | Read details | Tap a film: synopsis, classification, runtime, trailer link, countdown, reviews |
 | Check showtimes | On a film, **View showtimes**; filter by cinema and date |
 | Browse events | **Home**, then the event program; tap one for details |
-| Listen to ON AIR | **ON AIR**, pick a station, **Listen live**; use the mini player or notification to stop. **Play introduction** plays a scripted station ID (it stops the stream) |
+| Listen to ON AIR | **ON AIR**, pick a station, **Listen live**; drag the needle on the tuner, tap a station marker, use the previous and next buttons or swipe the station panel to change station (it wraps around, and it retunes if the radio is on); use the mini player or notification to change station or stop. **Play introduction** plays a scripted station ID (it stops the stream) |
 
 Saving a film or writing a review as a guest asks you to sign in, then
 continues the action.

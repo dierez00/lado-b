@@ -20,8 +20,25 @@ enum LiveSignal {
   halted,
 }
 
+/// A neighbouring station's primary stream. It sits next to the live stream in
+/// the player's queue only so the media notification offers previous/next.
+class LiveTrack {
+  const LiveTrack({
+    required this.url,
+    required this.title,
+    required this.provider,
+  });
+  final Uri url;
+  final String title;
+  final String provider;
+}
+
 abstract interface class LiveAudio {
   Stream<LiveSignal> get signals;
+
+  /// Previous (-1) or next (+1) pressed outside the app, such as the media
+  /// notification or the lock screen.
+  Stream<int> get skips;
 
   /// ICY "now playing" titles; null or empty when unknown.
   Stream<String?> get icyTitles;
@@ -32,6 +49,8 @@ abstract interface class LiveAudio {
     Uri url, {
     required String title,
     required String provider,
+    LiveTrack? previous,
+    LiveTrack? next,
   });
 
   Future<void> stop();
@@ -56,6 +75,7 @@ class LiveRadio extends ChangeNotifier {
     _subscriptions = [
       audio.signals.listen(_onSignal),
       audio.icyTitles.listen(_onTitle),
+      audio.skips.listen((delta) => unawaited(skip(delta))),
     ];
   }
 
@@ -80,6 +100,9 @@ class LiveRadio extends ChangeNotifier {
 
   LiveState state = LiveState.idle;
   RadioStation? station;
+
+  /// Every station in dial order, so previous/next know their neighbours.
+  List<RadioStation> lineup = const [];
   int streamIndex = 0;
   String? _title;
 
@@ -93,6 +116,34 @@ class LiveRadio extends ChangeNotifier {
   String? get nowPlaying => _title;
 
   bool get isActive => state != LiveState.idle;
+
+  /// The dial wraps: next after the last station is the first.
+  RadioStation? neighbour(RadioStation from, int delta) {
+    final at = lineup.indexWhere((item) => item.id == from.id);
+    if (at < 0 || lineup.length < 2) return null;
+    return lineup[(at + delta) % lineup.length];
+  }
+
+  bool get canSkip =>
+      isActive && station != null && neighbour(station!, 1) != null;
+
+  /// Retunes to the previous (-1) or next (+1) station on the dial.
+  Future<void> skip(int delta) async {
+    final current = station;
+    if (_disposed || current == null) return;
+    final target = neighbour(current, delta);
+    if (target != null) await tune(target);
+  }
+
+  LiveTrack? _track(RadioStation? target) {
+    if (target == null || target.streams.isEmpty) return null;
+    final first = target.streams.first;
+    return LiveTrack(
+      url: Uri.parse(first.streamUrl),
+      title: target.name,
+      provider: first.provider,
+    );
+  }
 
   void _change(LiveState value) {
     if (_disposed) return;
@@ -155,6 +206,8 @@ class LiveRadio extends ChangeNotifier {
               Uri.parse(item.streamUrl),
               title: target.name,
               provider: item.provider,
+              previous: _track(neighbour(target, -1)),
+              next: _track(neighbour(target, 1)),
             )
             .timeout(timeout);
         if (!_current(stamp)) return;
