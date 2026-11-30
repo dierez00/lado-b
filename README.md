@@ -107,6 +107,15 @@ run `adb reverse tcp:3333 tcp:3333`, then
 Profile and release builds require an explicitly configured HTTPS
 `API_BASE_URL` origin. Never put credentials in a Dart define.
 
+## Production
+
+The API deploys to Railway from `backend/` (Dockerfile, MySQL service) and the
+phone app ships as a signed release APK; see
+[documentation/deployment-railway.md](documentation/deployment-railway.md).
+Keep production secrets in `.env.railway.local` at the repo root (git-ignored,
+not loaded by AdonisJS), never in `backend/.env.local`, which AdonisJS loads
+automatically in development.
+
 ## Verify and resume
 
 | Where | Command | Notes |

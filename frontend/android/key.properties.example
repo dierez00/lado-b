@@ -1,0 +1,11 @@
+# Copy to key.properties (git-ignored) and fill in. Never commit the real file
+# or the keystore. The keystore stays with the owner; keep an offline backup,
+# because losing it prevents updating an installed app.
+#
+# Create the keystore once (prompts for the passwords and the owner details):
+#   keytool -genkeypair -v -keystore ~/lado-b-release.jks -alias lado-b \
+#     -keyalg RSA -keysize 2048 -validity 10000
+storeFile=/absolute/path/to/lado-b-release.jks
+storePassword=CHANGE_ME
+keyAlias=lado-b
+keyPassword=CHANGE_ME

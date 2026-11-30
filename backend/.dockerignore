@@ -1,0 +1,11 @@
+node_modules
+build
+tmp
+coverage
+.adonisjs
+.env
+.env.*
+!.env.example
+*.log
+Dockerfile
+.dockerignore

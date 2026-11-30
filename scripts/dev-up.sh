@@ -92,6 +92,13 @@ fi
 
 cd backend
 export TZ=${TZ:-America/Monterrey}
+# AdonisJS auto-loads backend/.env.local with higher priority than backend/.env.
+# Never keep production secrets there (use a repo-root .env.railway.local, which
+# Adonis does not load). As a second guard, pin the local settings in the process
+# environment, which wins over every env file.
+unset MYSQLHOST MYSQLPORT MYSQLUSER MYSQLPASSWORD MYSQLDATABASE MYSQL_URL
+export NODE_ENV=development HOST="$host" PORT="$port" APP_KEY="$(getenv APP_KEY)" \
+  DB_HOST=127.0.0.1 DB_PORT="$db_port" DB_USER="$db_user" DB_PASSWORD="$db_password" DB_DATABASE="$db_name"
 if [ ! -d node_modules ]; then
   say "Installing backend dependencies"
   npm ci

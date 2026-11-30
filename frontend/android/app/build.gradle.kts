@@ -1,7 +1,18 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// Release signing comes from an owner-held keystore described by
+// frontend/android/key.properties (git-ignored; see key.properties.example).
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+val hasReleaseKeystore = keystorePropertiesFile.exists()
+if (hasReleaseKeystore) {
+    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
 }
 
 android {
@@ -29,12 +40,42 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseKeystore) {
+                signingConfigs.getByName("release")
+            } else {
+                // Only reachable with LADOB_ALLOW_DEBUG_SIGNING=1 (see the check below).
+                signingConfigs.getByName("debug")
+            }
         }
+    }
+}
+
+// A release package must never be signed with the public debug key by accident.
+// Without key.properties the build fails, unless LADOB_ALLOW_DEBUG_SIGNING=1 is
+// set for a local-only smoke build that will not be distributed.
+gradle.taskGraph.whenReady {
+    val packagesRelease = allTasks.any {
+        it.name.matches(Regex("(assemble|bundle|package)(.*)Release"))
+    }
+    if (packagesRelease && !hasReleaseKeystore && System.getenv("LADOB_ALLOW_DEBUG_SIGNING") != "1") {
+        throw GradleException(
+            "Release signing is not configured. Create frontend/android/key.properties " +
+                "(copy key.properties.example) pointing at your keystore. " +
+                "For a local-only smoke build, set LADOB_ALLOW_DEBUG_SIGNING=1."
+        )
     }
 }
 
