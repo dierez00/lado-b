@@ -5,9 +5,8 @@ import { ApiError } from '../exceptions/api_error.js'
 import { pageValidator } from '../validators/engagement.js'
 
 export default class NotificationsController {
-  async index({ auth, request, response }: HttpContext) {
-    response.header('Cache-Control', 'no-store')
-    const user = await auth.authenticate()
+  async index({ auth, request }: HttpContext) {
+    const user = auth.getUserOrFail()
     const { page = 1, perPage = 20 } = await pageValidator.validate(request.qs())
     const result = await db.from('notifications as n')
       .leftJoin('notification_reads as nr', (join) => {
@@ -25,8 +24,7 @@ export default class NotificationsController {
   }
 
   async markRead({ auth, params, response }: HttpContext) {
-    response.header('Cache-Control', 'no-store')
-    const user = await auth.authenticate()
+    const user = auth.getUserOrFail()
     const notificationId = Number(params.id)
     await db.transaction(async (trx) => {
       const notification = await trx.from('notifications').where('id', notificationId).select('id').forShare().first()

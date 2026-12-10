@@ -132,7 +132,7 @@ automatically in development.
 | Where | Command | Notes |
 | --- | --- | --- |
 | `backend/` | `npm run typecheck` | No database needed |
-| `backend/` | `TZ=America/Monterrey npm test` | Needs the migrated, seeded MySQL. If the dev API is running, use another port, e.g. `PORT=3340` |
+| `backend/` | `TZ=America/Monterrey npm test` | Needs the migrated MySQL; no seed required, and a loaded catalog is left as it was. If the dev API is running, use another port, e.g. `PORT=3340` |
 | `backend/` | `npm run build` | Production output in `backend/build/` |
 | `frontend/` | `dart format --set-exit-if-changed lib test tool` | Same scope as CI |
 | `frontend/` | `flutter analyze` and `flutter test` | No API needed |

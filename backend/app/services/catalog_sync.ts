@@ -3,6 +3,7 @@ import sample from '../../resources/tmdb_sample.json' with { type: 'json' }
 import { catalogToday } from './catalog.js'
 import { syncRadioProgram } from './radio_program.js'
 import { retireFictionalCatalog, type RetirementSummary } from './fictional_catalog.js'
+import { withSyncLock } from './sync_lock.js'
 import { importTmdbMovie, upsertGenre } from './tmdb.js'
 
 export interface TmdbList { ids: number[], totalPages: number }
@@ -14,6 +15,17 @@ export interface TmdbSource {
   upcoming(page: number): Promise<TmdbList>
   genres(): Promise<{ id: number, name: string }[]>
   details(id: number): Promise<unknown>
+}
+
+/** The live client can also look films up by title. */
+export interface TmdbClient extends TmdbSource {
+  search(query: string, year?: number): Promise<unknown[]>
+}
+
+export class TmdbHttpError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message)
+  }
 }
 
 export interface SyncLogger { info(message: string): void, warning(message: string): void }
@@ -37,7 +49,7 @@ function retryDelay(header: string | null, attempt: number) {
   return Math.min(500 * 2 ** attempt, 8000)
 }
 
-export function createTmdbClient(options: ClientOptions): TmdbSource {
+export function createTmdbClient(options: ClientOptions): TmdbClient {
   const request = options.request ?? fetch
   const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
   const attempts = options.maxAttempts ?? 5
@@ -64,7 +76,7 @@ export function createTmdbClient(options: ClientOptions): TmdbSource {
         throw new Error('TMDB rejected the access token (HTTP ' + response.status + ').')
       }
       const retryable = response.status === 429 || response.status >= 500
-      if (!retryable || last) throw new Error(`TMDB ${path} returned HTTP ${response.status}.`)
+      if (!retryable || last) throw new TmdbHttpError(`TMDB ${path} returned HTTP ${response.status}.`, response.status)
       await sleep(retryDelay(response.headers.get('retry-after'), attempt))
     }
   }
@@ -91,6 +103,13 @@ export function createTmdbClient(options: ClientOptions): TmdbSource {
         .map((genre: { id: number, name: string }) => ({ id: genre.id, name: genre.name.trim().slice(0, 80) }))
     },
     details: (id) => get(`/movie/${id}`, { language: options.language, append_to_response: 'release_dates,videos' }),
+    async search(query, year) {
+      const body = await get('/search/movie', {
+        query, language: options.language, region: options.region, include_adult: 'false',
+        ...(year === undefined ? {} : { primary_release_year: String(year) }),
+      })
+      return Array.isArray(body.results) ? body.results : []
+    },
   }
 }
 
@@ -161,9 +180,14 @@ export interface SyncOptions {
 /**
  * Imports the genres, the now-playing and the upcoming lists and the details of every
  * listed film. A failed list aborts before any change to listings; a failed film is
- * skipped and reported while the rest continue.
+ * skipped and reported while the rest continue. Only one sync runs at a time; a second
+ * one throws SyncInProgressError.
  */
 export async function syncCatalog(source: TmdbSource, options: SyncOptions): Promise<SyncSummary> {
+  return withSyncLock(() => runSync(source, options))
+}
+
+async function runSync(source: TmdbSource, options: SyncOptions): Promise<SyncSummary> {
   const { log } = options
   const genres = await source.genres()
   await db.transaction(async (trx) => {

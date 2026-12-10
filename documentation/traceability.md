@@ -18,13 +18,13 @@ hosted CI or live TMDB evidence exists. Backend tests are in
 | --- | --- | --- | --- | --- | --- |
 | 1 | Team identity: name, logo, colors, type | none | Shell, theme, brand mark, Credits ([identity](identity.md)) | `widget_test.dart` (shell, large text, wide rail) | **Partial.** Original mark, palette and fonts exist. Figma or equivalent prototypes are not in the repository. |
 | 2 | Flutter app connected to AdonisJS 6 | `GET /health` | Home status, every data screen | `health.spec.ts`, `health_repository_test.dart`, `tool/check_*.dart` | **Partial.** Host-side repository checks pass; no Android or iOS run observed. |
-| 3 | REST architecture: routes, requests, middleware, validators, controllers, queries | `backend/start/routes.ts` (all routes) | n/a | All six backend specs | **Partial.** Routes, 10 controllers, VineJS validators, services and Lucid queries exist. Auth and admin checks run inside controllers (`requireAdmin`) rather than in custom route middleware; only the throttle uses limiter middleware. |
+| 3 | REST architecture: routes, requests, middleware, validators, controllers, queries | `backend/start/routes.ts` (all routes) | n/a | All backend specs; `route_access.spec.ts` covers the middleware | **Met.** Routes, 10 controllers, VineJS validators, services and Lucid queries exist. Named route middleware (`app/middleware/auth_middleware.ts` and `admin_middleware.ts`, registered in `start/kernel.ts`) guards every private route group in `start/routes.ts`; login and register use limiter middleware. |
 | 4 | Now showing: poster, classification, synopsis, details | `GET /movies`, `GET /movies/:id` | Movies → Now Showing, Movie details | `catalog.spec.ts`, `cinema.spec.ts`, `accounts_catalog_test.dart` | **Met.** Films, posters and synopses come from TMDB via `catalog:sync` (bundled SAMPLE data when no token); a missing poster shows a labeled placeholder. Evidence: `real_catalog.spec.ts`, `attribution_test.dart`. |
 | 5 | Upcoming releases: dates, trailers, countdown | `GET /movies/upcoming` | Movies → Upcoming, details with "days until release" and trailer link | `catalog.spec.ts`, `accounts_catalog_test.dart` | **Partial.** Dates and countdown are tested. Trailer links open in YouTube; the external launch is not tested on a device. |
 | 6 | Cinema events: festivals, premieres, marathons, special screenings | `GET /events`, `GET /events/:id`, `POST /events` (admin) | Cinema events, Event details | `engagement.spec.ts`, `engagement_test.dart` | **Met.** All four types are supported; seeded events are generic, clearly simulated and name no real film (`simulated_programme.spec.ts`). |
 | 7 | Registration, login, logout | `POST /auth/register`, `/auth/login`, `/auth/logout` | Profile (Sign in / Create account / Sign out) | `accounts.spec.ts`, `accounts_catalog_test.dart` | **Partial.** Token revocation is tested. Native secure storage was not run on a device. |
 | 8 | Profiles and preferences | `GET/PATCH /users/me` | Profile (display name, genres, Save profile) | `accounts.spec.ts`, `accounts_catalog_test.dart` | **Met.** |
-| 9 | Search by title, year, genre | `GET /movies/search?q=&year=&genreId=` | Movies → Archive filters | `catalog.spec.ts`, `accounts_catalog_test.dart` | **Met.** |
+| 9 | Search by title, year, genre | `GET /movies/search?q=&year=&genreId=`, `POST /movies/import` | Movies → Archive filters | `catalog.spec.ts`, `hybrid_search.spec.ts`, `accounts_catalog_test.dart` | **Met.** The API also suggests older films from TMDB; the app does not show them yet. |
 | 10 | Add, view, remove favorites | `GET/POST /favorites`, `DELETE /favorites/:id` | Movie details toggle, Favorites | `engagement.spec.ts`, `engagement_test.dart` | **Met.** `DELETE` uses the favorite ID, not the movie ID. |
 | 11 | Reviews and ratings | `GET /movies/:id/reviews`, `POST /reviews` | Movie details → Write a review | `engagement.spec.ts`, `engagement_test.dart` | **Met.** One review per member and film; rating 1–5. |
 | 12 | Genre classification and filtering | `GET /genres`, `genreId` filter | Archive and Upcoming filters, Profile genres | `catalog.spec.ts` | **Met.** |
@@ -54,7 +54,7 @@ hosted CI or live TMDB evidence exists. Backend tests are in
 All 21 endpoints in section 5 of the brief exist. `GET /movies` returns the
 Now Showing shelf (released films with a future published screening), not the
 whole archive; the archive is `GET /movies/search`. Extra routes: notifications,
-`/movies/:id/reviews`, `/showtimes/:id/seats`, `/admin/*`, `/radio/*` and
+`/movies/import`, `/movies/:id/reviews`, `/showtimes/:id/seats`, `/admin/*`, `/radio/*` and
 `/recommendations`.
 
 ## Submission items (section 12)

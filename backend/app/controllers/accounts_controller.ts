@@ -54,20 +54,17 @@ export default class AccountsController {
   }
 
   async logout({ auth, response }: HttpContext) {
-    response.header('Cache-Control', 'no-store')
-    const user = await auth.authenticate()
+    const user = auth.getUserOrFail()
     await User.accessTokens.delete(user, user.currentAccessToken.identifier)
     return response.noContent()
   }
 
-  async show({ auth, response }: HttpContext) {
-    response.header('Cache-Control', 'no-store')
-    return { data: await profile(await auth.authenticate()) }
+  async show({ auth }: HttpContext) {
+    return { data: await profile(auth.getUserOrFail()) }
   }
 
-  async update({ auth, request, response }: HttpContext) {
-    response.header('Cache-Control', 'no-store')
-    const user = await auth.authenticate()
+  async update({ auth, request }: HttpContext) {
+    const user = auth.getUserOrFail()
     const { displayName, preferredGenreIds } = await profileValidator.validate(request.body())
     return db.transaction(async (trx) => {
       await trx.from('users').where('id', user.id).select('id').forUpdate().firstOrFail()

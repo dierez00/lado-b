@@ -1,10 +1,14 @@
 import { DateTime } from 'luxon'
 import { utcSql } from '../services/cinema.js'
 import type { HttpContext } from '@adonisjs/core/http'
+import limiter from '@adonisjs/limiter/services/main'
 import db from '@adonisjs/lucid/services/db'
 import vine from '@vinejs/vine'
 import { ApiError } from '../exceptions/api_error.js'
 import { catalogToday, genresForMovies, serializeMovie, type MovieRow } from '../services/catalog.js'
+import { MovieDirectory } from '../services/movie_directory.js'
+import { importOnDemand, suggestMovies } from '../services/movie_search.js'
+import { id } from '../validators/engagement.js'
 
 const listValidator = vine.compile(vine.object({
   page: vine.number().positive().withoutDecimals().max(10000).optional(),
@@ -14,6 +18,8 @@ const listValidator = vine.compile(vine.object({
   year: vine.number().withoutDecimals().min(1888).max(2200).optional(),
   genreId: vine.number().withoutDecimals().positive().optional(),
 }))
+
+const importValidator = vine.compile(vine.object({ tmdbId: id() }))
 
 type Sort = 'popularity' | 'release' | 'rating'
 
@@ -30,8 +36,27 @@ export default class CatalogController {
     return this.list(request.qs(), 'upcoming')
   }
 
-  async search({ request }: HttpContext) {
-    return this.list(request.qs(), 'archive')
+  /** The local archive, plus TMDB suggestions when it holds few matches. */
+  async search({ request, containerResolver, logger }: HttpContext) {
+    const result = await this.list(request.qs(), 'archive')
+    const { q, year, genreId } = await listValidator.validate(request.qs())
+    const directory = await containerResolver.make(MovieDirectory)
+    const throttle = limiter.use({ requests: 30, duration: '1 minute' })
+    const lookup = async (title: string) =>
+      await throttle.attempt(`tmdb-search:${request.ip()}`, () => directory.search(title, year)) ?? []
+    // TMDB is a bonus: over the limit, or when it fails, the local results still go out.
+    const suggestions = await suggestMovies(lookup, { q, genreId }, result).catch(() => {
+      logger.warn('TMDB search is unavailable; returning local results only.')
+      return []
+    })
+    return { ...result, suggestions }
+  }
+
+  /** Adds a suggested film to the catalog, so it gets a local ID and a detail page. */
+  async import({ request, response, containerResolver }: HttpContext) {
+    const { tmdbId } = await importValidator.validate(request.body())
+    const { movieId, created } = await importOnDemand(await containerResolver.make(MovieDirectory), tmdbId)
+    return response.status(created ? 201 : 200).send({ data: await this.detail(movieId) })
   }
 
   private async list(query: unknown, shelf: 'nowShowing' | 'upcoming' | 'archive') {
@@ -76,10 +101,14 @@ export default class CatalogController {
   }
 
   async show({ params }: HttpContext) {
-    const movie = await db.from('movies').where('id', params.id).first() as MovieRow | undefined
+    return { data: await this.detail(params.id) }
+  }
+
+  private async detail(movieId: number) {
+    const movie = await db.from('movies').where('id', movieId).first() as MovieRow | undefined
     if (!movie) throw new ApiError(404, 'MOVIE_NOT_FOUND', 'That movie was not found.')
     const genres = await genresForMovies([movie.id])
-    return { data: serializeMovie(movie, genres.get(movie.id) ?? [], catalogToday()) }
+    return serializeMovie(movie, genres.get(movie.id) ?? [], catalogToday())
   }
 
   async genres() {

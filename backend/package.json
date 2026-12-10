@@ -15,6 +15,7 @@
   },
   "imports": {
     "#controllers/*": "./app/controllers/*.js",
+    "#middleware/*": "./app/middleware/*.js",
     "#models/*": "./app/models/*.js",
     "#start/*": "./start/*.js"
   },
@@ -40,5 +41,11 @@
     "@types/node": "22.15.18",
     "ts-node-maintained": "10.9.6",
     "typescript": "5.8.3"
+  },
+  "overrides": {
+    "@faker-js/faker": "10.6.0",
+    "@ts-morph/common": {
+      "minimatch": "11.0.12"
+    }
   }
 }

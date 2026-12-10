@@ -2,6 +2,7 @@ import { BaseCommand, flags } from '@adonisjs/core/ace'
 import type { CommandOptions } from '@adonisjs/core/types/ace'
 import env from '#start/env'
 import { createSampleSource, createTmdbClient, syncCatalog } from '../app/services/catalog_sync.js'
+import { SyncInProgressError } from '../app/services/sync_lock.js'
 
 export default class CatalogSync extends BaseCommand {
   static commandName = 'catalog:sync'
@@ -65,6 +66,11 @@ export default class CatalogSync extends BaseCommand {
         this.exitCode = 1
       }
     } catch (error) {
+      // The running sync does this run's work, so a cron or deploy must not fail here.
+      if (error instanceof SyncInProgressError) {
+        this.logger.warning(`${error.message} Skipping this one.`)
+        return
+      }
       this.logger.error(`Catalog sync failed: ${error instanceof Error ? error.message : 'unknown error'}`)
       this.exitCode = 1
     }

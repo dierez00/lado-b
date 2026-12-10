@@ -12,7 +12,7 @@ and never export real values.
 | Collection | Requests | Variables |
 | --- | --- | --- |
 | `lado-b-foundation` | Health (1) | `baseUrl` |
-| `lado-b-accounts-catalog` | Genres, search, upcoming, detail, register, login, profile read and update, logout (9) | `baseUrl`, `email`, `password`, `token`, `movieId`, `genreId` |
+| `lado-b-accounts-catalog` | Genres, search, import, upcoming, detail, register, login, profile read and update, logout (10) | `baseUrl`, `email`, `password`, `token`, `movieId`, `genreId`, `tmdbId` |
 | `lado-b-engagement-events` | Events, favorites, reviews, notifications (10) | `baseUrl`, `token`, `adminToken`, `movieId`, `eventId`, `favoriteId`, `notificationId` |
 | `lado-b-cinema-booking` | Cinemas, showtimes, seats, reservations, admin CRUD for movies, events, rooms, showtimes (22) | `baseUrl`, `memberToken`, `adminToken`, `cinemaId`, `movieId`, `showtimeId`, `roomId`, `seatId`, `resourceId`, `localDate`, `startsAt` |
 | `lado-b-radio-discovery` | Stations, program, soundtracks, recommendations (5) | `baseUrl`, `stationId`, `movieId`, `memberToken` |

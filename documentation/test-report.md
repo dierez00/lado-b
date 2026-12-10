@@ -66,6 +66,12 @@ through the mobile HTTP repositories and exited 0.
   `@adonisjs/core`, `@adonisjs/http-server` and `@faker-js/faker`. Versions are
   pinned by the project and were not changed here. Review before any
   public deployment.
+  **Reviewed 2026-12-09:** both high advisories and the `minimatch` one are fixed
+  with `overrides` in `backend/package.json`. Eight moderate ones remain. All come
+  from `@adonisjs/http-server` 7, whose fixes exist only for AdonisJS 7, while the
+  course requires AdonisJS 6. None is reachable in this API: they need a redirect
+  or the `slug()` route matcher, and the code uses neither. Do not run
+  `npm audit fix --force`; it installs incompatible major versions.
 - `flutter pub get` notes 5 packages with newer versions outside the current
   constraints. No action taken.
 

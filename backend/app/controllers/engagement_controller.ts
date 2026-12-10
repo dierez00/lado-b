@@ -22,9 +22,8 @@ async function serializeFavorites(rows: FavoriteRow[]) {
 }
 
 export default class EngagementController {
-  async listFavorites({ auth, request, response }: HttpContext) {
-    response.header('Cache-Control', 'no-store')
-    const user = await auth.authenticate()
+  async listFavorites({ auth, request }: HttpContext) {
+    const user = auth.getUserOrFail()
     const { page = 1, perPage = 20, movieId } = await listFavoritesValidator.validate(request.qs())
     const query = db.from('favorites as f').join('movies as m', 'm.id', 'f.movie_id')
       .where('f.user_id', user.id).select('m.*', 'f.id as favorite_id').orderBy('f.id', 'desc')
@@ -37,8 +36,7 @@ export default class EngagementController {
   }
 
   async addFavorite({ auth, request, response }: HttpContext) {
-    response.header('Cache-Control', 'no-store')
-    const user = await auth.authenticate()
+    const user = auth.getUserOrFail()
     const { movieId } = await favoriteValidator.validate(request.body())
     const movie = await requireMovie(movieId)
     const { favoriteId, created } = await db.transaction(async (trx) => {
@@ -57,8 +55,7 @@ export default class EngagementController {
   }
 
   async removeFavorite({ auth, params, response }: HttpContext) {
-    response.header('Cache-Control', 'no-store')
-    const user = await auth.authenticate()
+    const user = auth.getUserOrFail()
     const deleted = await db.from('favorites').where({ id: Number(params.id), user_id: user.id }).delete()
     if (!deleted) throw new ApiError(404, 'FAVORITE_NOT_FOUND', 'That favorite was not found.')
     return response.noContent()
@@ -75,7 +72,7 @@ export default class EngagementController {
   }
 
   async createReview({ auth, request, response }: HttpContext) {
-    const user = await auth.authenticate()
+    const user = auth.getUserOrFail()
     const { movieId, rating, body } = await reviewValidator.validate(request.body())
     await requireMovie(movieId)
     try {

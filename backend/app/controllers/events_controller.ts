@@ -2,7 +2,6 @@ import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 import { offsetDateTime, utcSql } from '../services/cinema.js'
-import { requireAdmin } from './admin_controller.js'
 import { ApiError, isDuplicate } from '../exceptions/api_error.js'
 import { syncAnnouncement } from '../services/announcements.js'
 import { eventValidator, pageValidator, type eventTypes } from '../validators/engagement.js'
@@ -33,9 +32,7 @@ export default class EventsController {
     return { data: serialize(item) }
   }
 
-  async create(ctx: HttpContext) {
-    await requireAdmin(ctx)
-    const { request, response } = ctx
+  async create({ request, response }: HttpContext) {
     const input = await eventValidator.validate(request.body())
     const startsAt = offsetDateTime(input.startsAt, 'INVALID_EVENT_DATE')
     const { stored, created } = await db.transaction(async (trx) => {
@@ -61,12 +58,10 @@ export default class EventsController {
   }
 
   async adminIndex(ctx: HttpContext) {
-    await requireAdmin(ctx)
     return this.index(ctx)
   }
 
   async update(ctx: HttpContext) {
-    await requireAdmin(ctx)
     const id = Number(ctx.params.id)
     const input = await eventValidator.validate(ctx.request.body())
     const values = {
@@ -90,7 +85,6 @@ export default class EventsController {
   }
 
   async destroy(ctx: HttpContext) {
-    await requireAdmin(ctx)
     const id = Number(ctx.params.id)
     await db.transaction(async (trx) => {
       if (!await trx.from('events').where('id', id).forUpdate().first()) {
