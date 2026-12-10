@@ -4,6 +4,10 @@ LADO B is a demo cinema app. Films, posters and trailer links are real and come
 from TMDB. Cinemas, showtimes, events and bookings are simulated for
 demonstration. Nothing is charged and no ticket is issued. This product uses the
 TMDB API but is not endorsed or certified by TMDB (see Credits, the "i" icon).
+The screen names below describe the implementation on `origin/main` at
+`d6c102f`; catalog content and the availability of an internet stream depend on
+the configured backend and network. A local setup may instead use clearly
+labeled sample data. Never enter real payment information.
 
 ## Navigation
 
@@ -49,6 +53,9 @@ continues the action.
 
 If someone else takes a seat first, the app refreshes availability and keeps
 your other free seats selected. Review them and confirm again.
+If the result is uncertain, use **Check reservation status** before retrying;
+then look in **Profile → Reservations**. The seat list is an alternative to the
+map. Times are displayed in the venue's time zone.
 
 ## Administrator
 
@@ -79,3 +86,20 @@ A protected change is refused with the server's message (the API code is `RESOUR
 | "No official trailer is available." | The film has no trailer link in the catalog |
 
 For setup, see the [README](../README.md).
+
+## Screenshots and verification still needed
+
+No device captures are linked here yet. Member A is asked to provide actual
+captures using fictional test data for sign-in/registration, profile and genre
+preferences, the three movie shelves and filters, film details and trailer,
+favorites/reviews, events, showtimes, seat selection/confirmation,
+reservations, notifications, admin forms, ON AIR and For You. Include
+representative loading, empty, offline/error and accessibility states when
+available. Add links only after checking the files; do not capture credentials,
+tokens or personal data. The [screen inventory](screen-inventory.md) maps the
+flows to source files.
+
+The checklist records historical Android runs, not a complete fresh run of
+the current real-catalog flow. iOS regression and a complete device re-run are
+pending. YOUR FREQUENCY is implemented as recommendations, but its acceptance
+as the exclusive PLUS requires instructor confirmation.
