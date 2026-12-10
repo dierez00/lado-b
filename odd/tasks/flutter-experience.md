@@ -32,3 +32,4 @@ Close the Flutter items of team member C in the team plan: search for older film
 - Offline wording appears only for `ApiFailure.network` (timeout or no connection), not for every failure without a status code.
 - Pending: phone checklist run; TMDB suggestions against the real API once `feat/backend-hardening` is merged.
 - Next: ON AIR narrations (C-03) once a recording or a licensed voice is chosen; es-MX after the instructor decides.
+- Review follow-ups: a malformed suggestion is skipped instead of failing the search; import 404, 429 and 503 messages are tested. The stale showtimes error was not reachable (filters are disabled while paging), so the code only documents it. `flutter test` 63/63.

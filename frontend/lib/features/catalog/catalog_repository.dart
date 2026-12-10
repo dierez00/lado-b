@@ -134,9 +134,17 @@ class CatalogRepository {
         .toList();
     final meta = response['meta'] as Map<String, dynamic>;
     // Absent on servers without the hybrid search: no suggestions.
-    final suggestions = (response['suggestions'] as List<dynamic>? ?? const [])
-        .map((entry) => MovieSuggestion.fromJson(entry as Map<String, dynamic>))
-        .toList();
+    final suggestions = <MovieSuggestion>[];
+    for (final entry in response['suggestions'] as List<dynamic>? ?? const []) {
+      // Suggestions are extras: a malformed one is skipped, not fatal.
+      try {
+        suggestions.add(
+          MovieSuggestion.fromJson(entry as Map<String, dynamic>),
+        );
+      } on TypeError {
+        continue;
+      }
+    }
     return (
       movies: movies,
       total: meta['total'] as int,

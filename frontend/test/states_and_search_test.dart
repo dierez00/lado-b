@@ -214,25 +214,47 @@ void main() {
       expect(find.text('Synopsis of Imported film.'), findsOneWidget);
     });
 
-    testWidgets('an import failure shows a message and stays on the list', (
+    for (final (status, message) in [
+      (404, 'This film is no longer available on TMDB.'),
+      (429, 'Too many imports. Wait a minute and try again.'),
+      (503, 'TMDB is unavailable right now. Try again later.'),
+    ]) {
+      testWidgets('an import $status shows a message and stays on the list', (
+        tester,
+      ) async {
+        _phone(tester);
+        await _catalog(
+          tester,
+          server(
+            suggestions: [_suggestion(null, 200, 'Imported film')],
+            onImport: (_) {},
+            importStatus: status,
+          ),
+        );
+        await _tap(tester, find.text('Imported film'));
+        expect(find.text(message), findsOneWidget);
+        expect(find.text('Movie details'), findsNothing);
+        expect(find.text('More from TMDB'), findsOneWidget);
+      });
+    }
+
+    testWidgets('skips a malformed suggestion and keeps the search', (
       tester,
     ) async {
       _phone(tester);
       await _catalog(
         tester,
         server(
-          suggestions: [_suggestion(null, 200, 'Imported film')],
+          suggestions: [
+            {'id': null, 'title': 'No TMDB id'},
+            _suggestion(null, 200, 'Imported film'),
+          ],
           onImport: (_) {},
-          importStatus: 503,
         ),
       );
-      await _tap(tester, find.text('Imported film'));
-      expect(
-        find.text('TMDB is unavailable right now. Try again later.'),
-        findsOneWidget,
-      );
-      expect(find.text('Movie details'), findsNothing);
-      expect(find.text('More from TMDB'), findsOneWidget);
+      expect(find.text('Local film'), findsOneWidget);
+      expect(find.text('Imported film'), findsOneWidget);
+      expect(find.text('No TMDB id'), findsNothing);
     });
 
     testWidgets('no section when the server sends no suggestions', (

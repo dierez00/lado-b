@@ -78,6 +78,8 @@ class _ShowtimesPageState extends State<ShowtimesPage> {
   void _loadMore(List<Showtime> items) => setState(() {
     _paging = true;
     _moreError = null;
+    // Cinema and date controls are disabled while paging, so no filter change
+    // can overlap this request and leave a stale error behind.
     _list = _screenings(page: _page + 1, previous: items)
         .catchError((Object error) {
           _moreError = error;
