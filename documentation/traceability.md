@@ -54,7 +54,7 @@ hosted CI or live TMDB evidence exists. Backend tests are in
 All 21 endpoints in section 5 of the brief exist. `GET /movies` returns the
 Now Showing shelf (released films with a future published screening), not the
 whole archive; the archive is `GET /movies/search`. Extra routes: notifications,
-`/movies/:id/reviews`, `/showtimes/:id/seats`, `/admin/*`, `/radio/*` and
+`/movies/import`, `/movies/:id/reviews`, `/showtimes/:id/seats`, `/admin/*`, `/radio/*` and
 `/recommendations`.
 
 ## Submission items (section 12)

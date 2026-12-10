@@ -41,14 +41,15 @@ export default class CatalogController {
     const result = await this.list(request.qs(), 'archive')
     const { q, year, genreId } = await listValidator.validate(request.qs())
     const directory = await containerResolver.make(MovieDirectory)
+    const throttle = limiter.use({ requests: 30, duration: '1 minute' })
+    const lookup = async (title: string) =>
+      await throttle.attempt(`tmdb-search:${request.ip()}`, () => directory.search(title, year)) ?? []
     // TMDB is a bonus: over the limit, or when it fails, the local results still go out.
-    const suggestions = await limiter.use({ requests: 30, duration: '1 minute' })
-      .attempt(`tmdb-search:${request.ip()}`, () => suggestMovies(directory, { q, year, genreId }, result))
-      .catch(() => {
-        logger.warn('TMDB search is unavailable; returning local results only.')
-        return []
-      })
-    return { ...result, suggestions: suggestions ?? [] }
+    const suggestions = await suggestMovies(lookup, { q, genreId }, result).catch(() => {
+      logger.warn('TMDB search is unavailable; returning local results only.')
+      return []
+    })
+    return { ...result, suggestions }
   }
 
   /** Adds a suggested film to the catalog, so it gets a local ID and a detail page. */

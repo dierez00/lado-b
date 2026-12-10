@@ -79,7 +79,7 @@ is already stored, under a title the local search did not match. When `id` is nu
 send `POST /movies/import` with its `tmdbId` and use the film that it returns.
 
 A search never fails because of TMDB: without `TMDB_TOKEN`, after a four-second
-timeout, or beyond 30 searches a minute from one address, `suggestions` is empty.
+timeout, or after 30 such searches in a minute from one address, `suggestions` is empty.
 Equal searches share one TMDB answer for ten minutes. An imported film joins the
 archive, and Upcoming when its release date is in the future, but importing it does
 not notify members.
@@ -98,8 +98,9 @@ not notify members.
   require HTTPS. Android secure storage requires API 24+.
 - `auth_access_tokens` belongs to `users`; the `user_preferences` composite
   key enforces one row per user/genre. `movie_genres` joins internal IDs.
-  `movies.tmdb_id` is nullable and unique; it is not exposed as the movie ID
-  in the client or its API. The service reads catalog requests from MySQL.
+  `movies.tmdb_id` is nullable and unique. The app and the API identify a movie
+  by its local ID; only search suggestions and their import use the TMDB ID.
+  Apart from those, the service reads catalog requests from MySQL.
 
 ## Optional TMDB import
 

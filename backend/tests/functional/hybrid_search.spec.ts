@@ -198,6 +198,27 @@ test.group('Hybrid movie search', (group) => {
     }
   })
 
+  test('only searches that ask TMDB count towards its limit, and past it local results still work', async ({ client, assert }) => {
+    await limiter.clear()
+    const tag = randomUUID()
+    const tmdb = fakeClient([found(base + 30, 'Remote')])
+    useDirectory(tmdb.client)
+    const search = async (qs: Record<string, unknown>) => {
+      const response = await client.get('/movies/search').qs(qs)
+      response.assertStatus(200)
+      return response.body().suggestions.length
+    }
+    try {
+      for (let count = 0; count < 35; count++) assert.equal(await search({ page: 2 }), 0)
+      const shown: number[] = []
+      for (let count = 0; count < 31; count++) shown.push(await search({ q: `${tag} ${count}` }))
+      assert.deepEqual([shown[0], shown[29], shown[30]], [1, 1, 0])
+      assert.lengthOf(tmdb.searches, 30)
+    } finally {
+      await limiter.clear()
+    }
+  })
+
   test('equal searches share one cached TMDB answer, and the cache stays bounded', async ({ assert }) => {
     const tmdb = fakeClient([found(base + 20, 'Cached')])
     const cache = new Map()

@@ -29,7 +29,6 @@ export class MovieDirectory {
     private readonly cache: SearchCache = sharedCache,
   ) {}
 
-  get available() { return this.client !== null }
   get region() { return region() }
 
   async search(query: string, year?: number): Promise<TmdbSearchResult[]> {
