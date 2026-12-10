@@ -19,10 +19,14 @@ const loginThrottle = limiter.define('login', ({ request }) =>
 const registerThrottle = limiter.define('register', ({ request }) =>
   limiter.allowRequests(8).every('1 minute').usingKey(`register:${request.ip()}`),
 )
+const importThrottle = limiter.define('movie-import', ({ request }) =>
+  limiter.allowRequests(20).every('1 minute').usingKey(`movie-import:${request.ip()}`),
+)
 
 const id = router.matchers.number()
 
-// Public: anyone can read the catalog, the programme and the radio.
+// Public: anyone can browse the catalog, the programme and the radio. Importing only
+// copies a film that TMDB already lists, so it is open to guests but throttled.
 router.get('/health', [HealthController, 'show'])
 router.post('/auth/register', [AccountsController, 'register']).use(registerThrottle)
 router.post('/auth/login', [AccountsController, 'login']).use(loginThrottle)
@@ -30,6 +34,7 @@ router.post('/auth/login', [AccountsController, 'login']).use(loginThrottle)
 router.get('/movies', [CatalogController, 'nowShowing'])
 router.get('/movies/upcoming', [CatalogController, 'upcoming'])
 router.get('/movies/search', [CatalogController, 'search'])
+router.post('/movies/import', [CatalogController, 'import']).use(importThrottle)
 router.get('/movies/:id', [CatalogController, 'show']).where('id', id)
 router.get('/movies/:id/reviews', [EngagementController, 'listReviews']).where('id', id)
 router.get('/movies/:id/soundtracks', [RadioController, 'soundtracks']).where('id', id)

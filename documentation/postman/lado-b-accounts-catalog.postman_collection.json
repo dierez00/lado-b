@@ -34,6 +34,11 @@
       "key": "genreId",
       "value": "1",
       "type": "string"
+    },
+    {
+      "key": "tmdbId",
+      "value": "238",
+      "type": "string"
     }
   ],
   "item": [
@@ -61,6 +66,27 @@
           }
         ],
         "url": "{{baseUrl}}/movies/search?q=signal&page=1&perPage=20&sort=popularity"
+      }
+    },
+    {
+      "name": "Import a suggested movie",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"tmdbId\":{{tmdbId}}}"
+        },
+        "url": "{{baseUrl}}/movies/import"
       }
     },
     {

@@ -10,7 +10,7 @@ import User from '#models/user'
  */
 const PUBLIC = [
   'GET /health', 'POST /auth/register', 'POST /auth/login',
-  'GET /movies', 'GET /movies/upcoming', 'GET /movies/search', 'GET /movies/:id',
+  'GET /movies', 'GET /movies/upcoming', 'GET /movies/search', 'POST /movies/import', 'GET /movies/:id',
   'GET /movies/:id/reviews', 'GET /movies/:id/soundtracks', 'GET /genres',
   'GET /events', 'GET /events/:id', 'GET /cinemas', 'GET /showtimes', 'GET /showtimes/:id/seats',
   'GET /radio/stations', 'GET /radio/stations/:id/program',

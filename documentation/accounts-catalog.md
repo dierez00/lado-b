@@ -33,7 +33,8 @@ points return raw tokens; auth and profile responses use `Cache-Control: no-stor
 | `GET /users/me` | Bearer token required; 200 `{data: {id, displayName, email, role, preferredGenreIds}}`. |
 | `PATCH /users/me` | Bearer token required; send optional `displayName` and `preferredGenreIds`. A supplied list replaces preferences; an empty list clears them. Duplicates collapse; unknown genres return 422 and do not commit any profile changes. |
 | `GET /genres` | Public list of internal genre IDs and names. |
-| `GET /movies/search` | Public archive; combines literal partial `q`, exact `year`, and `genreId` when supplied. |
+| `GET /movies/search` | Public archive; combines literal partial `q`, exact `year`, and `genreId` when supplied. Also returns `suggestions` (see [hybrid search](#hybrid-search)). |
+| `POST /movies/import` | Public, 20 per minute per address. `{tmdbId}` → 201 (imported) or 200 (already stored), with the same body as `GET /movies/:id`. An unknown or adult film returns 404; 503 `CATALOG_UNAVAILABLE` when TMDB fails or `TMDB_TOKEN` is not set. |
 | `GET /movies/upcoming` | Same filters. Only dated films after today's calendar date in Mexico City. Default order is earliest release. |
 | `GET /movies` | Now Showing: already released films with at least one future published local screening. |
 | `GET /movies/:id` | Public movie detail by local ID; unknown local ID returns 404. |
@@ -50,6 +51,38 @@ an unknown date returns null.
 The [Postman collection](postman/lado-b-accounts-catalog.postman_collection.json)
 includes public reads and templates for accounts. Set a disposable email,
 password and bearer token in local Postman variables; do not export real values.
+
+## Hybrid search
+
+The catalog holds only the films TMDB lists as current or upcoming, so a title
+search also looks for older ones. `GET /movies/search` asks TMDB when `q` has at
+least two characters, the local search finds fewer than five films, and all of them
+are on the first page. `year` and `genreId` narrow the suggestions too.
+
+`data` and `meta` hold only local films, exactly as before. TMDB films come in a
+separate list of at most ten, which is empty when there is nothing to add:
+
+```json
+{
+  "data": [],
+  "meta": { "page": 1, "perPage": 20, "total": 0 },
+  "suggestions": [{
+    "id": null, "tmdbId": 238, "title": "The Godfather", "synopsis": "...",
+    "releaseYear": 1972, "posterUrl": "https://image.tmdb.org/t/p/w500/....jpg",
+    "catalogRating": 8.7, "source": "tmdb"
+  }]
+}
+```
+
+To open a suggestion, use its `id` with `GET /movies/:id` when it has one: the film
+is already stored, under a title the local search did not match. When `id` is null,
+send `POST /movies/import` with its `tmdbId` and use the film that it returns.
+
+A search never fails because of TMDB: without `TMDB_TOKEN`, after a four-second
+timeout, or beyond 30 searches a minute from one address, `suggestions` is empty.
+Equal searches share one TMDB answer for ten minutes. An imported film joins the
+archive, and Upcoming when its release date is in the future, but importing it does
+not notify members.
 
 ## Security and persistence
 
@@ -87,7 +120,8 @@ transactionally. A validated response prefers Mexico theatrical then limited
 release dates and never borrows another country's certification. It presents
 only an official YouTube trailer when available. A scheduled film keeps its
 local release date and year on reimport while other metadata refreshes. The app does not send TMDB
-credentials or query the TMDB API directly.
+credentials or query the TMDB API directly; [hybrid search](#hybrid-search) goes
+through the API.
 
 Credits use TMDB's [approved Alt short logo](https://www.themoviedb.org/about/logos-attribution)
 and its non-endorsement notice. The original logo asset is bundled unmodified.

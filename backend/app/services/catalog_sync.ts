@@ -17,6 +17,17 @@ export interface TmdbSource {
   details(id: number): Promise<unknown>
 }
 
+/** The live client can also look films up by title. */
+export interface TmdbClient extends TmdbSource {
+  search(query: string, year?: number): Promise<unknown[]>
+}
+
+export class TmdbHttpError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message)
+  }
+}
+
 export interface SyncLogger { info(message: string): void, warning(message: string): void }
 
 const API = 'https://api.themoviedb.org/3'
@@ -38,7 +49,7 @@ function retryDelay(header: string | null, attempt: number) {
   return Math.min(500 * 2 ** attempt, 8000)
 }
 
-export function createTmdbClient(options: ClientOptions): TmdbSource {
+export function createTmdbClient(options: ClientOptions): TmdbClient {
   const request = options.request ?? fetch
   const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
   const attempts = options.maxAttempts ?? 5
@@ -65,7 +76,7 @@ export function createTmdbClient(options: ClientOptions): TmdbSource {
         throw new Error('TMDB rejected the access token (HTTP ' + response.status + ').')
       }
       const retryable = response.status === 429 || response.status >= 500
-      if (!retryable || last) throw new Error(`TMDB ${path} returned HTTP ${response.status}.`)
+      if (!retryable || last) throw new TmdbHttpError(`TMDB ${path} returned HTTP ${response.status}.`, response.status)
       await sleep(retryDelay(response.headers.get('retry-after'), attempt))
     }
   }
@@ -92,6 +103,13 @@ export function createTmdbClient(options: ClientOptions): TmdbSource {
         .map((genre: { id: number, name: string }) => ({ id: genre.id, name: genre.name.trim().slice(0, 80) }))
     },
     details: (id) => get(`/movie/${id}`, { language: options.language, append_to_response: 'release_dates,videos' }),
+    async search(query, year) {
+      const body = await get('/search/movie', {
+        query, language: options.language, region: options.region, include_adult: 'false',
+        ...(year === undefined ? {} : { primary_release_year: String(year) }),
+      })
+      return Array.isArray(body.results) ? body.results : []
+    },
   }
 }
 
