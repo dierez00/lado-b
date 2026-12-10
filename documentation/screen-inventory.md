@@ -1,10 +1,26 @@
 # Flutter screen inventory for Figma review
 
 Baseline: `docs/natalia-design-documentation`, based on `origin/main` at
-`d6c102f`. This is a source-code inventory, not a device test or a verified
-inventory of the provisional [Figma file](https://www.figma.com/design/0j9LDEyLqJQqYUAyIe7Gcy).
+`d6c102f`. This is a source-code inventory, not a device test or a frame-by-frame
+verification of the [Figma file](https://www.figma.com/design/0j9LDEyLqJQqYUAyIe7Gcy).
 Routes below are user navigation paths, not named URL routes: the app uses
 `MaterialPageRoute` and the shell's selected destination.
+
+## Reported prototype progress and remaining review
+
+Natalia reports that the five original concepts—HOME, MOVIES, ON AIR,
+YOUR FREQUENCY and MOVIE DETAILS—were preserved, and that the expanded file now
+includes 24 additional editable screens, four reusable components and 79
+navigation connections. It uses the Flutter palette and Barlow Condensed and
+Source Sans 3. These figures come from the reported Figma work and have not
+been independently verified in this documentation update.
+
+Map the individual frames and connections to the source inventory below during
+the final visual review. Manual traversal of the prototype and comparison with
+the application on a device are still pending. A Figma frame is a prototype,
+not a real application screenshot or evidence of a successful device run.
+Actual captures remain to be supplied and verified separately; requirements 1,
+19 and 20 are not automatically complete because the prototype was expanded.
 
 | Screen / path | Implementation | Function and main components | States to represent or review |
 | --- | --- | --- | --- |
@@ -26,7 +42,7 @@ Routes below are user navigation paths, not named URL routes: the app uses
 | ON AIR → Station recommendations | `app.dart`, `features/discovery/frequency_view.dart` | Recommendation view filtered by selected station | Guest, loading, empty, retry |
 | Credits / licenses | `frontend/lib/app.dart` | TMDB and stream-provider attribution, licenses | Provider list unavailable; external link behavior |
 
-The `features/` paths above are relative to `frontend/lib/`. The request to
-create or update Figma is separate from this inventory. No screenshot or
-prototype coverage is asserted here. Ask member A for real device captures of
-the principal flows and their empty/error states, with test data only.
+The `features/` paths above are relative to `frontend/lib/`. Screen-level Figma
+coverage and correspondence with these routes and states are pending review.
+Ask member A for real device captures of the principal flows and their
+empty/error states, with test data only; link them only after verification.

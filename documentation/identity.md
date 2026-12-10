@@ -13,9 +13,18 @@ Grever is a conceptual inspiration, not an endorsement or representation.
 The application name remains Spanish; the implemented interface is in English.
 
 The [LADO B Mobile UI Concept in Figma](https://www.figma.com/design/0j9LDEyLqJQqYUAyIe7Gcy)
-is the provisional design reference. Its access, contents, coverage and fidelity
-have not yet been verified; this link is not evidence of a complete prototype.
-Compare it with the [implemented screen inventory](screen-inventory.md).
+is the design reference. Natalia reports that the five original concept screens
+(HOME, MOVIES, ON AIR, YOUR FREQUENCY and MOVIE DETAILS) were preserved and the
+file was expanded with 24 additional editable screens, four reusable components and 79
+navigation connections. The design uses the Flutter palette below and Barlow
+Condensed and Source Sans 3. These counts are reported from the Figma work;
+they have not been independently checked in this documentation update.
+
+The Figma frames are prototypes, not screenshots of the running application
+or proof that a flow works on a device. Final visual review, manual navigation
+checks and comparison with the product on a device remain pending. Compare
+coverage against the [implemented screen inventory](screen-inventory.md);
+do not mark requirement 1 complete solely from the expansion of the file.
 
 | Token | Color | Role |
 | --- | --- | --- |
@@ -63,5 +72,6 @@ showing, catalog/search, film detail, upcoming, events, cinemas/showtimes,
 seat selection/confirmation, favorites/reviews, profile, admin and PLUS.
 Also compare ON AIR, station recommendations, notifications and Credits. For
 each, review guest/member/admin access, loading, empty, error, success and
-responsive states where applicable. These are review targets, not a claim that
-the existing Figma file already contains them.
+responsive states where applicable. Map individual frames and connections to
+these targets during final review; the reported totals alone do not establish
+that every target or state is covered.

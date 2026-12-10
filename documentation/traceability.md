@@ -4,8 +4,8 @@ Maps the 20 core requirements in section 3 of the UTD Unit III MOVIES APP brief
 (dated 11/11/2026) to this repository. Requirement names are paraphrased.
 
 **Status key:** Met = implemented and covered by an observed automated check ·
-Partial = implemented, but part of the evidence or scope is open · Open = not
-in the repository.
+Partial = implemented, but part of the evidence or scope is open · Open = the
+required work or evidence is not yet complete.
 
 **Evidence base:** the [test report](test-report.md) and
 [release checklist](release-checklist.md) contain dated historical observations,
@@ -25,9 +25,9 @@ means work exists outside this baseline; instructor approval is a separate gate.
 
 | # | Requirement | API | Flutter screens | Automated tests | Status and gaps |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Team identity: name, logo, colors, type | none | Shell, theme, brand mark, Credits ([identity](identity.md)) | `widget_test.dart` (shell, large text, wide rail) | **Partial.** Brand, palette and fonts are implemented. A provisional Figma link is provided, but its actual screens and completeness have not been verified. Review [screen inventory](screen-inventory.md), prototypes and device evidence before closing. |
+| 1 | Team identity: name, logo, colors, type | none | Shell, theme, brand mark, Credits ([identity](identity.md)) | `widget_test.dart` (shell, large text, wide rail) | **Partial.** Brand, palette and fonts are implemented. Natalia reports an expanded Figma prototype; final visual review, manual traversal and device comparison remain pending. Review [screen inventory](screen-inventory.md) and real captures before closing. |
 | 2 | Flutter app connected to AdonisJS 6 | `GET /health` | Home status, every data screen | `health.spec.ts`, `health_repository_test.dart`, `tool/check_*.dart` | **Partial.** Historical Android and host-side checks are recorded; current real-catalog device regression and iOS remain pending. |
-| 3 | REST architecture: routes, requests, middleware, validators, controllers, queries | `backend/start/routes.ts` (all routes) | n/a | All six backend specs | **Partial.** Routes, 10 controllers, VineJS validators, services and Lucid queries exist. Auth and admin checks run inside controllers (`requireAdmin`) rather than in custom route middleware; only the throttle uses limiter middleware. |
+| 3 | REST architecture: routes, requests, middleware, validators, controllers, queries | `backend/start/routes.ts` (all routes) | n/a | Backend functional specs | **Partial.** Routes, controllers, VineJS validators, services and Lucid queries exist. Auth and admin checks run inside controllers (`requireAdmin`) rather than in custom route middleware; only the throttle uses limiter middleware. |
 | 4 | Now showing: poster, classification, synopsis, details | `GET /movies`, `GET /movies/:id` | Movies → Now Showing, Movie details | `catalog.spec.ts`, `cinema.spec.ts`, `accounts_catalog_test.dart` | **Met.** Films, posters and synopses come from TMDB via `catalog:sync` (bundled SAMPLE data when no token); a missing poster shows a labeled placeholder. Evidence: `real_catalog.spec.ts`, `attribution_test.dart`. |
 | 5 | Upcoming releases: dates, trailers, countdown | `GET /movies/upcoming` | Movies → Upcoming, details with "days until release" and trailer link | `catalog.spec.ts`, `accounts_catalog_test.dart` | **Partial.** Dates and countdown are tested. Trailer links open in YouTube; the external launch is not tested on a device. |
 | 6 | Cinema events: festivals, premieres, marathons, special screenings | `GET /events`, `GET /events/:id`, `POST /events` (admin) | Cinema events, Event details | `engagement.spec.ts`, `engagement_test.dart` | **Met.** All four types are supported; seeded events are generic, clearly simulated and name no real film (`simulated_programme.spec.ts`). |
@@ -60,7 +60,7 @@ means work exists outside this baseline; instructor approval is a separate gate.
 
 ## Brief endpoints versus this API
 
-All 21 endpoints in section 5 of the brief exist. `GET /movies` returns the
+All 20 endpoints in section 5 of the brief exist. `GET /movies` returns the
 Now Showing shelf (released films with a future published screening), not the
 whole archive; the archive is `GET /movies/search`. Extra routes: notifications,
 `/movies/:id/reviews`, `/showtimes/:id/seats`, `/admin/*`, `/radio/*` and
