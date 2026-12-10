@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/network/api_client.dart';
 import '../../core/theme/lado_b_theme.dart';
+import '../../shared/state_message.dart';
 import '../accounts/session_controller.dart';
 import '../catalog/catalog_repository.dart';
 import '../catalog/catalog_view.dart';
@@ -68,7 +69,7 @@ class _EventDetailState extends State<EventDetail> {
         }
         final event = snapshot.data;
         if (event == null) {
-          return _Retry(
+          return StateMessage.error(
             error: snapshot.error,
             retry: () => setState(() {
               _event = widget.repository.event(widget.eventId);
@@ -353,7 +354,10 @@ class _PageListState<T> extends State<_PageList<T>> {
       }
       final result = snapshot.data;
       if (result == null) {
-        return _Retry(error: snapshot.error, retry: () => _load(_page));
+        return StateMessage.error(
+          error: snapshot.error,
+          retry: () => _load(_page),
+        );
       }
       return ListView(
         padding: const EdgeInsets.all(20),
@@ -378,29 +382,6 @@ class _PageListState<T> extends State<_PageList<T>> {
         ],
       );
     },
-  );
-}
-
-class _Retry extends StatelessWidget {
-  const _Retry({required this.error, required this.retry});
-  final Object? error;
-  final VoidCallback retry;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(20),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          error is ApiFailure
-              ? (error as ApiFailure).message
-              : 'This content could not be loaded.',
-        ),
-        TextButton(onPressed: retry, child: const Text('Try again')),
-      ],
-    ),
   );
 }
 

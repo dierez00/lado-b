@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/lado_b_theme.dart';
+import '../../shared/state_message.dart';
 import '../accounts/session_controller.dart';
 import '../cinema/cinema_pages.dart';
 import '../cinema/cinema_repository.dart';
@@ -43,11 +44,24 @@ class _CatalogViewState extends State<CatalogView> {
     unawaited(widget.controller.start());
   }
 
-  void _open(Movie movie) {
+  Future<void> _openSuggestion(MovieSuggestion suggestion) async {
+    final id = suggestion.id;
+    if (id != null) return _open(id: id);
+    final controller = widget.controller;
+    final movie = await controller.importSuggestion(suggestion);
+    if (!mounted) return;
+    if (movie != null) return _open(id: movie.id, movie: movie);
+    if (controller.importError case final message?) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  void _open({required int id, Movie? movie}) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => MovieDetail(
-          movieId: movie.id,
+          movieId: id,
           initialMovie: movie,
           repository: widget.repository,
           engagement: widget.engagement,
@@ -119,27 +133,40 @@ class _CatalogViewState extends State<CatalogView> {
                         width: itemWidth,
                         child: _MovieCard(
                           movie: movie,
-                          open: () => _open(movie),
+                          open: () => _open(id: movie.id, movie: movie),
                         ),
                       ),
                   ],
                 );
               },
             ),
+          if (controller.suggestions.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            Semantics(
+              header: true,
+              child: Text('More from TMDB', style: theme.textTheme.titleMedium),
+            ),
+            const SizedBox(height: 8),
+            for (final suggestion in controller.suggestions)
+              _SuggestionTile(
+                suggestion: suggestion,
+                busy: controller.importingTmdbId == suggestion.tmdbId,
+                enabled: controller.importingTmdbId == null,
+                open: () => _openSuggestion(suggestion),
+              ),
+          ],
           if (controller.loading) ...[
             const SizedBox(height: 12),
-            const LinearProgressIndicator(semanticsLabel: 'Loading films'),
-          ] else if (controller.error != null) ...[
-            Text(
-              controller.error!,
-              style: TextStyle(color: theme.colorScheme.error),
-            ),
-            TextButton(
-              onPressed: controller.load,
-              child: const Text('Try again'),
-            ),
-          ] else if (controller.movies.isEmpty)
-            Text(switch (controller.shelf) {
+            const StateMessage.loading('Loading films'),
+          ] else if (controller.error != null)
+            StateMessage.error(
+              message: controller.error,
+              error: controller.failure,
+              // After a failed "load more" the loaded films stay on screen.
+              retry: () => controller.load(more: controller.movies.isNotEmpty),
+            )
+          else if (controller.movies.isEmpty)
+            StateMessage.empty(switch (controller.shelf) {
               CatalogShelf.nowShowing => 'No local screenings are scheduled. Browse the archive or upcoming releases.',
               CatalogShelf.upcoming =>
                 'No upcoming releases match your filters.',
@@ -307,7 +334,11 @@ class _MovieCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(width: 53, height: 79, child: _Poster(movie: movie)),
+              SizedBox(
+                width: 53,
+                height: 79,
+                child: _Poster(url: movie.posterUrl, title: movie.title),
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -337,12 +368,60 @@ class _MovieCard extends StatelessWidget {
   }
 }
 
+class _SuggestionTile extends StatelessWidget {
+  const _SuggestionTile({
+    required this.suggestion,
+    required this.busy,
+    required this.enabled,
+    required this.open,
+  });
+
+  final MovieSuggestion suggestion;
+  final bool busy;
+  final bool enabled;
+  final VoidCallback open;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    color: LadoBColors.surface,
+    margin: const EdgeInsets.only(bottom: 8),
+    child: ListTile(
+      enabled: enabled,
+      leading: SizedBox(
+        width: 40,
+        height: 60,
+        child: _Poster(url: suggestion.posterUrl, title: suggestion.title),
+      ),
+      title: Text(suggestion.title),
+      subtitle: suggestion.releaseYear == null
+          ? null
+          : Text('${suggestion.releaseYear}'),
+      trailing: busy
+          ? const SizedBox(
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                semanticsLabel: 'Importing film',
+              ),
+            )
+          : null,
+      onTap: open,
+    ),
+  );
+}
+
 /// Poster with a placeholder while it loads and when it is missing or fails.
 /// In a list the title sits next to it, so it is hidden from screen readers;
 /// on the details page ([labelled]) it is announced as an image.
 class _Poster extends StatelessWidget {
-  const _Poster({required this.movie, this.labelled = false});
-  final Movie movie;
+  const _Poster({
+    required this.url,
+    required this.title,
+    this.labelled = false,
+  });
+  final String? url;
+  final String title;
   final bool labelled;
 
   @override
@@ -356,7 +435,7 @@ class _Poster extends StatelessWidget {
         child: Icon(Icons.movie_outlined, color: LadoBColors.station),
       ),
     );
-    final url = movie.posterUrl;
+    final url = this.url;
     final Widget image = url == null
         ? fallback
         : Image.network(
@@ -370,8 +449,8 @@ class _Poster extends StatelessWidget {
     return Semantics(
       image: true,
       label: url == null
-          ? 'No poster available for ${movie.title}'
-          : 'Poster of ${movie.title}',
+          ? 'No poster available for $title'
+          : 'Poster of $title',
       child: ExcludeSemantics(child: image),
     );
   }
@@ -410,6 +489,10 @@ class _MovieDetailState extends State<MovieDetail> {
     _details = widget.repository.movie(widget.movieId);
   }
 
+  void _retryDetails() => setState(() {
+    _details = widget.repository.movie(widget.movieId);
+  });
+
   Future<void> _openTrailer(Uri uri) async {
     try {
       if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
@@ -437,16 +520,14 @@ class _MovieDetailState extends State<MovieDetail> {
                 final movie = snapshot.data ?? widget.initialMovie;
                 if (movie == null) {
                   if (snapshot.connectionState != ConnectionState.done) {
-                    return const LinearProgressIndicator(
-                      semanticsLabel: 'Loading details',
-                    );
+                    return const StateMessage.loading('Loading details');
                   }
-                  return Center(
-                    child: TextButton(
-                      onPressed: () => setState(() {
-                        _details = widget.repository.movie(widget.movieId);
-                      }),
-                      child: const Text('Retry loading details'),
+                  return Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: StateMessage.error(
+                      message: 'Could not load the movie details.',
+                      error: snapshot.error,
+                      retry: _retryDetails,
                     ),
                   );
                 }
@@ -463,11 +544,10 @@ class _MovieDetailState extends State<MovieDetail> {
                         semanticsLabel: 'Loading details',
                       ),
                     if (snapshot.hasError)
-                      TextButton(
-                        onPressed: () => setState(() {
-                          _details = widget.repository.movie(movie.id);
-                        }),
-                        child: const Text('Retry loading details'),
+                      StateMessage.error(
+                        message: 'Could not refresh the movie details.',
+                        error: snapshot.error,
+                        retry: _retryDetails,
                       ),
                     const SizedBox(height: 12),
                     SizedBox(
@@ -477,7 +557,11 @@ class _MovieDetailState extends State<MovieDetail> {
                         child: SizedBox(
                           width: 112,
                           height: 168,
-                          child: _Poster(movie: movie, labelled: true),
+                          child: _Poster(
+                            url: movie.posterUrl,
+                            title: movie.title,
+                            labelled: true,
+                          ),
                         ),
                       ),
                     ),

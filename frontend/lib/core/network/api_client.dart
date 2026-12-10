@@ -6,6 +6,9 @@ import 'package:http/http.dart' as http;
 class ApiFailure implements Exception {
   const ApiFailure(this.message, {this.statusCode, this.code});
 
+  /// [code] of failures that never reached the server (timeout, no network).
+  static const network = 'NETWORK';
+
   final String message;
   final int? statusCode;
   final String? code;
@@ -80,9 +83,15 @@ class ApiClient {
       }
       return decoded;
     } on TimeoutException {
-      throw const ApiFailure('The connection timed out. Try again.');
+      throw const ApiFailure(
+        'The connection timed out. Try again.',
+        code: ApiFailure.network,
+      );
     } on http.ClientException {
-      throw const ApiFailure('The cinema service is unavailable. Try again.');
+      throw const ApiFailure(
+        'The cinema service is unavailable. Try again.',
+        code: ApiFailure.network,
+      );
     }
   }
 }
