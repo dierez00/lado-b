@@ -5,11 +5,12 @@ import { DateTime } from 'luxon'
 import User from '#models/user'
 import { catalogToday } from '../../app/services/catalog.js'
 import {
-  createSampleSource, createTmdbClient, syncCatalog, type TmdbSource,
+  createSampleSource, createTmdbClient, syncCatalog, type TmdbList, type TmdbSource,
 } from '../../app/services/catalog_sync.js'
 import { retireFictionalCatalog, retireFictionalIfReplaced } from '../../app/services/fictional_catalog.js'
 import { mapTmdbMovie, pickTrailer } from '../../app/services/tmdb.js'
 import { utcSql } from '../../app/services/cinema.js'
+import { createVenue, preserveCatalog } from '../helpers/catalog.js'
 
 const quiet = { info() {}, warning() {} }
 const base = 1987650000 + Math.floor(Math.random() * 5000) * 10
@@ -86,7 +87,7 @@ test('catalog sync is idempotent, marks the lists, and adopts an older local gen
     await db.from('genres').whereIn('tmdb_id', [base + 8, base + 9]).delete()
     await db.from('genres').where('id', oldGenre).delete()
   }
-})
+}).setup(preserveCatalog)
 
 test('a film that fails to download is skipped and keeps its previous listing', async ({ assert }) => {
   const ids = [base + 11, base + 12]
@@ -107,7 +108,7 @@ test('a film that fails to download is skipped and keeps its previous listing', 
   } finally {
     await wipe(ids, [base + 19])
   }
-})
+}).setup(preserveCatalog)
 
 test('trailer choice prefers an official YouTube Trailer, then an official Teaser, newest English first', async ({ assert }) => {
   const clip = (key: string, type: string, extra: Record<string, unknown> = {}) =>
@@ -165,8 +166,19 @@ test('the TMDB client retries 429 with Retry-After and backoff, never retries a 
   assert.equal(denied, 1)
 })
 
+/** The same films under other TMDB IDs, so cleaning up never deletes a loaded sample. */
+function shifted(source: TmdbSource, offset: number): TmdbSource {
+  const move = (list: TmdbList) => ({ ...list, ids: list.ids.map((id) => id + offset) })
+  return {
+    ...source,
+    nowPlaying: async (page) => move(await source.nowPlaying(page)),
+    upcoming: async (page) => move(await source.upcoming(page)),
+    details: async (id) => ({ ...await source.details(id - offset) as object, id }),
+  }
+}
+
 test('the bundled sample is TMDB-shaped, rebased to today, and syncs idempotently', async ({ assert }) => {
-  const source = createSampleSource()
+  const source = shifted(createSampleSource(), 1900000000)
   const today = catalogToday().toISODate()!
   const playing = (await source.nowPlaying(1)).ids
   const upcoming = (await source.upcoming(1)).ids
@@ -188,7 +200,7 @@ test('the bundled sample is TMDB-shaped, rebased to today, and syncs idempotentl
   } finally {
     await wipe(all)
   }
-})
+}).setup(preserveCatalog)
 
 async function member() {
   const user = await User.create({
@@ -202,11 +214,11 @@ test('retiring the fictional films keeps reservations, removes the rest, and hid
   const userId = await member()
   const [free] = await db.table('movies').insert({ title: 'Signal at Midnight', release_date: '2020-01-01' })
   const [booked] = await db.table('movies').insert({ title: 'Orbit No. 7', release_date: '2020-01-01' })
-  const [room] = await db.from('rooms').orderBy('id').select('id').limit(1)
+  const venue = await createVenue()
   const future = utcSql(DateTime.utc().plus({ days: 40 }))
-  const [freeShow] = await db.table('showtimes').insert({ movie_id: free, room_id: room.id, starts_at: future, published: true })
-  const [bookedShow] = await db.table('showtimes').insert({ movie_id: booked, room_id: room.id, starts_at: utcSql(DateTime.utc().plus({ days: 41 })), published: true })
-  const [spareShow] = await db.table('showtimes').insert({ movie_id: booked, room_id: room.id, starts_at: utcSql(DateTime.utc().plus({ days: 42 })), published: true })
+  const [freeShow] = await db.table('showtimes').insert({ movie_id: free, room_id: venue.roomId, starts_at: future, published: true })
+  const [bookedShow] = await db.table('showtimes').insert({ movie_id: booked, room_id: venue.roomId, starts_at: utcSql(DateTime.utc().plus({ days: 41 })), published: true })
+  const [spareShow] = await db.table('showtimes').insert({ movie_id: booked, room_id: venue.roomId, starts_at: utcSql(DateTime.utc().plus({ days: 42 })), published: true })
   const [reservation] = await db.table('reservations').insert({ user_id: userId, showtime_id: bookedShow, created_at: utcSql(DateTime.utc()) })
   await db.table('favorites').insert({ user_id: userId, movie_id: free })
   const slug = `fictional-${randomUUID()}`
@@ -242,8 +254,7 @@ test('retiring the fictional films keeps reservations, removes the rest, and hid
     assert.equal(again.deleted, 0)
     assert.equal(again.showtimesRemoved, 0)
   } finally {
-    await db.from('reservations').where('id', reservation).delete()
-    await db.from('showtimes').whereIn('id', [bookedShow, spareShow, freeShow]).delete()
+    await venue.remove()
     await db.from('movies').whereIn('id', [free, booked]).delete()
     await db.from('users').where('id', userId).delete()
   }

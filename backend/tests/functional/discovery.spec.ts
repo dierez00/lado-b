@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import db from '@adonisjs/lucid/services/db'
 import { test } from '@japa/runner'
 import User from '#models/user'
+import { syncRadioProgram } from '../../app/services/radio_program.js'
 
 async function account() {
   const user = await User.create({
@@ -149,8 +150,9 @@ test('recommendations use exact scores, shared positive explanations, station th
   }
 })
 
-test('radio lists active streams by priority and the seeded stations use HTTPS providers', async ({ client, assert }) => {
+test('radio lists active streams by priority and the bundled stations use HTTPS providers', async ({ client, assert }) => {
   const key = randomUUID()
+  await db.transaction((trx) => syncRadioProgram(trx))
   const [genreId] = await db.table('genres').insert({ name: `Streams ${key}` })
   const [stationId] = await db.table('radio_stations').insert({
     slug: `streams-${key}`, name: 'Stream Radio', frequency: '101.1', tagline: 'Fictional.', genre_id: genreId,
@@ -170,9 +172,9 @@ test('radio lists active streams by priority and the seeded stations use HTTPS p
     const program = await client.get(`/radio/stations/${stationId}/program`)
     assert.lengthOf(program.body().data.station.streams, 2)
 
-    const seeded = stations.body().data.filter((item: { slug: string }) => ['orbital', 'after-dark', 'house-lights'].includes(item.slug))
-    assert.lengthOf(seeded, 3)
-    for (const station of seeded) {
+    const bundled = stations.body().data.filter((item: { slug: string }) => ['orbital', 'after-dark', 'house-lights'].includes(item.slug))
+    assert.lengthOf(bundled, 3)
+    for (const station of bundled) {
       assert.isAtLeast(station.streams.length, 2)
       for (const stream of station.streams) {
         assert.match(stream.streamUrl, /^https:\/\//)

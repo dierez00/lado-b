@@ -49,9 +49,9 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: node ace migration:run
-      # Functional tests rely on the seeded cinemas, rooms and radio stations.
-      - run: node ace db:seed
+      # Before the seeders on purpose: the tests create their own data.
       - run: npm test
+      - run: node ace db:seed
       - run: npm run build
 
   frontend:

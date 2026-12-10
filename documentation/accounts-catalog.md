@@ -8,7 +8,9 @@ Films come from `node ace catalog:sync` (TMDB now-playing and upcoming lists for
 `TMDB_REGION`, default `MX`, in `TMDB_LANGUAGE`, default `en-US`; idempotent
 upserts by `tmdb_id`; official YouTube Trailer, then Teaser). Without a TMDB token,
 `node ace catalog:sync --fixtures` loads clearly labelled SAMPLE data (see the
-[project setup](../README.md)). The old fictional films are retired by the sync:
+[project setup](../README.md)). Only one sync runs at a
+time: a MySQL named lock makes a second one skip with a warning and exit 0, so a
+deploy and the daily cron never overlap. The old fictional films are retired by the sync:
 their unbooked showtimes, favorites, reviews and fictional score notes are
 removed, and a film that has a booked showtime is kept but hidden (`retired_at`)
 so no reservation is ever deleted. TMDB genres map to local genres by TMDB id, else

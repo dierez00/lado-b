@@ -3,6 +3,7 @@ import sample from '../../resources/tmdb_sample.json' with { type: 'json' }
 import { catalogToday } from './catalog.js'
 import { syncRadioProgram } from './radio_program.js'
 import { retireFictionalCatalog, type RetirementSummary } from './fictional_catalog.js'
+import { withSyncLock } from './sync_lock.js'
 import { importTmdbMovie, upsertGenre } from './tmdb.js'
 
 export interface TmdbList { ids: number[], totalPages: number }
@@ -161,9 +162,14 @@ export interface SyncOptions {
 /**
  * Imports the genres, the now-playing and the upcoming lists and the details of every
  * listed film. A failed list aborts before any change to listings; a failed film is
- * skipped and reported while the rest continue.
+ * skipped and reported while the rest continue. Only one sync runs at a time; a second
+ * one throws SyncInProgressError.
  */
 export async function syncCatalog(source: TmdbSource, options: SyncOptions): Promise<SyncSummary> {
+  return withSyncLock(() => runSync(source, options))
+}
+
+async function runSync(source: TmdbSource, options: SyncOptions): Promise<SyncSummary> {
   const { log } = options
   const genres = await source.genres()
   await db.transaction(async (trx) => {

@@ -9,6 +9,7 @@ import {
   generateShowtimes, refreshSimulatedEvents, SIMULATED_EVENTS, SLOT_TIMES,
 } from '../../app/services/simulated_programme.js'
 import { utcSql } from '../../app/services/cinema.js'
+import { createVenue, preserveCatalog } from '../helpers/catalog.js'
 
 const quiet = { info() {}, warning() {} }
 const base = 1987650000 + Math.floor(Math.random() * 5000) * 10
@@ -53,19 +54,19 @@ async function member() {
 }
 
 test('simulated showtimes are deterministic, idempotent, venue-local, and spare booked slots', async ({ assert }) => {
+  const venue = await createVenue()
   const userId = await member()
   const genres = [{ id: base + 29, name: `Programme ${base}` }]
   const ids = [base + 21, base + 22, base + 23]
-  const playing = (await db.from('movies').where('listing', 'now_playing').select('id')).map((row) => row.id)
   try {
-    await db.from('movies').whereIn('id', playing).update({ listing: null })
+    await db.from('movies').where('listing', 'now_playing').update({ listing: null })
     await syncCatalog(fakeSource([ids[0], ids[1]], [], (id) => film(id, genres), genres), { pages: 1, region: 'MX', log: quiet })
     const [a, b] = (await db.from('movies').whereIn('tmdb_id', [ids[0], ids[1]]).orderBy('tmdb_id')).map((row) => row.id)
     const first = await generateShowtimes(3)
     assert.isAbove(first.created, 0)
     assert.equal(first.films, 2)
     const list = async () => db.from('showtimes as s').join('rooms as r', 'r.id', 's.room_id').join('cinemas as c', 'c.id', 'r.cinema_id')
-      .where('s.seed_key', 'like', 'sim:%').orderBy('s.seed_key').select('s.id', 's.seed_key', 's.movie_id', 's.starts_at', 'c.time_zone')
+      .where('s.room_id', venue.roomId).where('s.seed_key', 'like', 'sim:%').orderBy('s.seed_key').select('s.id', 's.seed_key', 's.movie_id', 's.starts_at', 'c.time_zone')
     const rows = await list()
     assert.isAbove(rows.length, 0)
     for (const row of rows) {
@@ -88,12 +89,11 @@ test('simulated showtimes are deterministic, idempotent, venue-local, and spare 
     assert.equal(after.find((row) => row.id === bookedRow.id)!.movie_id, bookedRow.movie_id)
     for (const row of after) if (row.id !== bookedRow.id) assert.equal(row.movie_id, c)
   } finally {
-    await db.from('reservations').where('user_id', userId).delete()
+    await venue.remove()
     await wipe(ids, [base + 29])
-    await db.from('movies').whereIn('id', playing).update({ listing: 'now_playing' })
     await db.from('users').where('id', userId).delete()
   }
-})
+}).setup(preserveCatalog)
 
 test('simulated events name no film and refresh idempotently', async ({ assert }) => {
   await refreshSimulatedEvents()
