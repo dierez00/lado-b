@@ -43,7 +43,7 @@ means work exists outside this baseline; instructor approval is a separate gate.
 | 16 | In-app notifications for releases and events | `GET /notifications`, `PATCH /notifications/:id` | Notifications inbox (bell) | `engagement.spec.ts`, `engagement_test.dart` | **Met.** In-app only; no push service. |
 | 17 | Admin panel: movies, events, screenings, rooms | `/admin/summary`, `/admin/{movies,events,showtimes,rooms}` (CRUD) | Profile → Cinema management | `cinema.spec.ts`, `cinema_test.dart`, `check_cinema.dart` | **Met.** Admin role is assigned only by `node ace admin:promote`. |
 | 18 | Route protection, passwords, permissions, validation | 401/403/409/422 on private and admin routes; login and register throttles | Guest prompts, admin-only entry | `accounts.spec.ts`, `engagement.spec.ts`, `cinema.spec.ts`, `cinema_test.dart` | **Met.** Scrypt hashes, hashed opaque tokens, VineJS. See the npm audit note in the [test report](test-report.md). |
-| 19 | GitHub branches, commits, collaboration | n/a | n/a | n/a | **Open.** `origin/main` history inspected at `d6c102f` has one author. Remote branches `origin/feat/backend-hardening` and `origin/feat/hybrid-search-ui` contain commits by other authors; they are not evidence of merged PRs. Natalia's local documentation branch exists, but its publication, PR, review and CI are pending. See [contributions](contributions.md). |
+| 19 | GitHub branches, commits, collaboration | n/a | n/a | n/a | **Open.** `origin/main` history inspected at `d6c102f` has one author. Remote branches `origin/feat/backend-hardening` and `origin/feat/hybrid-search-ui` contain commits by other authors; they are not evidence of merged PRs. Natalia published seven documentation commits on `docs/natalia-design-documentation`; [PR #3](https://github.com/dierez00/lado-b/pull/3) is draft and had 2/2 successful checks and no conflicts when created. Teammate review and sufficient collaboration evidence remain pending; recheck CI on the final head. See [contributions](contributions.md). |
 | 20 | Diagrams, API docs, DB docs, manual, evidence | Postman collections | n/a | All suites | **Partial.** [ERD](erd.md), [API examples](api-examples.md), [user manual](user-manual.md) and contracts exist. Historical Android evidence is recorded; real-catalog device re-run, iOS and linked screenshots remain pending. Verify validator and middleware evidence for the final baseline. |
 
 ## Exclusive PLUS
@@ -76,7 +76,7 @@ whole archive; the archive is `GET /movies/search`. Extra routes: notifications,
 | API endpoints and HTTP evidence | Present (Postman collections, live smoke checks) |
 | Screenshots, validator and middleware evidence | Open: screenshots not captured |
 | PLUS demonstration and test results | Test results present; demo pending [rehearsal](release-checklist.md) |
-| Individual commit history | Open: additional authors have commits on remote branches; merged contributions, PR review and Natalia's published work remain to be evidenced |
+| Individual commit history | Open: additional authors have commits on remote branches; Natalia's seven documentation commits are published in draft [PR #3](https://github.com/dierez00/lado-b/pull/3); other members' merged contributions and team review remain to be evidenced |
 | 20-minute presentation | Pending rehearsal |
 
 ## Work on other branches (not included in this baseline)

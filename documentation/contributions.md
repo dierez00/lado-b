@@ -22,16 +22,17 @@ substitute it for the confirmed assignment.
 
 ## Observable Git evidence at this baseline
 
-Inspected locally after fetching on 2026-12-10; PRs, hosted review state and
-current hosted CI were not independently inspected. A branch or authored
-commit is not proof of a merged PR or review.
+The other members’ refs below were inspected locally after fetching on
+2026-12-10; their PR and review states remain unverified. Natalia’s publication
+and draft PR were observed on GitHub. A branch or authored commit is not proof
+of a merged PR or review.
 
 | Identity as recorded by Git | Ref / example commits | Observed scope | Review / PR |
 | --- | --- | --- | --- |
 | `dierez00` | `origin/main`, `d6c102f`, `bfcc083`, `5975402` | CI seeding, catalog fix, radio tuner | Historical CI run in [checklist](release-checklist.md); PR/review pending verification |
 | `crisvargas25` | `origin/feat/backend-hardening`, `44d9226`, `e65745b`, `0d64798` | Auth middleware, dependencies and catalog changes on that branch | Not on baseline main; PR/review pending verification |
 | `DanielVg676` | `origin/feat/hybrid-search-ui`, `b0a5c33`, `11eb815` | Hybrid search UI and import-error coverage on that branch | Not on baseline main; PR/review pending verification |
-| `NataliaNiebla` | `docs/natalia-design-documentation`: `0a43f8e`, `913f303`, `90a3a8b`, `9299ec4`, `febacd7` | Local identity, ERD, manual, traceability and demo documentation | Local only; publication, PR, review and CI pending |
+| `NataliaNiebla` | `docs/natalia-design-documentation`: `0a43f8e`, `913f303`, `90a3a8b`, `9299ec4`, `febacd7`, `5c6cacf`, `f1021dd` | Published identity, screen inventory, ERD, manual, traceability, contributions and demo documentation | [PR #3](https://github.com/dierez00/lado-b/pull/3), draft; teammate review pending |
 
 No earlier commit by Natalia was found in the fetched refs. This does not rule
 out contributions in Figma, local work or other systems; add those only with
@@ -41,24 +42,38 @@ verifiable links or confirmation and credit the actual author.
 
 | Scope / requirements | Files / evidence | Branch / commits | PR, review and CI |
 | --- | --- | --- | --- |
-| Identity and prototype inventory · 1, 20 | [identity](identity.md), [screen inventory](screen-inventory.md); Figma coverage pending inspection | `docs/natalia-design-documentation`; commit: see Git history | Not published; pending |
-| Database and manual · 20 | [ERD](erd.md), [user manual](user-manual.md); source migrations and UI | Same branch; commit: see Git history | Not published; pending |
-| Traceability and delivery · 1, 19, 20 | [traceability](traceability.md), this ledger, [demo script](demo-script.md) | Same branch; commit: see Git history | Not published; pending |
+| Identity and prototype inventory · 1, 20 | [identity](identity.md), [screen inventory](screen-inventory.md); Figma coverage pending inspection | `docs/natalia-design-documentation`; commit: see Git history | [PR #3](https://github.com/dierez00/lado-b/pull/3), draft; review pending |
+| Database and manual · 20 | [ERD](erd.md), [user manual](user-manual.md); source migrations and UI | Same branch; commit: see Git history | [PR #3](https://github.com/dierez00/lado-b/pull/3), draft; review pending |
+| Traceability and delivery · 1, 19, 20 | [traceability](traceability.md), this ledger, [demo script](demo-script.md) | Same branch; commit: see Git history | [PR #3](https://github.com/dierez00/lado-b/pull/3), draft; review pending |
 
-Before submission add actual PR URLs, reviewers, CI run URLs and the precise
-contribution of each member after they exist. Do not put credentials or private
-URLs in this file. One reviewer must be a different team member, and required
-CI must pass before merge according to the team's working agreement.
+## Publication and validation evidence
 
-## Pre-PR checks still required
+Natalia published the seven commits listed above under Git identity
+`NataliaNiebla` on `docs/natalia-design-documentation`. [Pull Request #3](https://github.com/dierez00/lado-b/pull/3)
+targets `main` and is a **draft**, pending a different team member's review.
+When the PR was created, GitHub reported no conflicts and 2/2 successful CI
+checks. That CI observation applies to the then-current head `f1021dd`; check
+the PR again after later commits. Publication is not a merge or a review.
 
-- Backend: `npm run typecheck`, `npm test` and `npm run build` with the
-  project's pinned Node version and an explicitly isolated test database.
-  Never point tests, migrations or seeds at production.
-- Frontend: `dart format --output=none --set-exit-if-changed lib test tool`,
-  `flutter analyze` and `flutter test` with the project's pinned Flutter and
-  dependencies. A prior format-only run reported no changes but warned that
-  dependencies were missing; it is not a substitute for the full checks.
-- Review the final diff and secrets, confirm Figma navigation and real-device
-  evidence, publish only with Natalia's approval, then obtain another member's
-  review and a green hosted CI run before any merge.
+On a temporary source snapshot, backend checks used Node 22.22.3 and an isolated
+MySQL 8.4.13 test database: typecheck and build passed, as did 33/33 tests.
+The first test run passed 32/33: a Windows-generated archive had changed a
+shell script to CRLF. Normalizing that script to LF only in the temporary
+snapshot yielded the successful full rerun; the repository was not changed.
+
+With Flutter 3.50.1, dependency resolution, formatting and analysis passed;
+51/51 Flutter tests passed. The test output included an SVG warning about an
+unhandled `<style/>` element. These checks do not replace device regression.
+`git diff --check` passed, and a scan for common secret patterns found no
+matches. No production database was used.
+
+## Remaining evidence
+
+- Record the actual reviewer and review outcome, and confirm CI on the final
+  PR head before merge. Team rules require a different team member's review.
+- Confirm the contributions, PRs and review evidence for the other members;
+  their branch commits are not proof of completed collaboration or merges.
+- Complete final Figma visual and navigation review, device comparison and
+  real screenshots, current release device regression, and instructor approval
+  of YOUR FREQUENCY as PLUS. Requirement 19 remains open until the required
+  collaboration and review evidence exists.
