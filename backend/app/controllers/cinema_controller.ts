@@ -69,17 +69,15 @@ export default class CinemaController {
   }
 
   async reserve({ auth, request, response }: HttpContext) {
-    response.header('Cache-Control', 'no-store')
-    const user = await auth.authenticate()
+    const user = auth.getUserOrFail()
     const { showtimeId, seatIds } = await reservationInput.validate(request.body())
     const id = await reserveSeats(user.id, showtimeId, seatIds)
     const { data } = await reservationsFor(user.id, { reservationId: id })
     return response.created({ data: data[0] })
   }
 
-  async reservations({ auth, request, response }: HttpContext) {
-    response.header('Cache-Control', 'no-store')
-    const user = await auth.authenticate()
+  async reservations({ auth, request }: HttpContext) {
+    const user = auth.getUserOrFail()
     return reservationsFor(user.id, await reservationsQuery.validate(request.qs()))
   }
 }

@@ -9,13 +9,6 @@ import { calendarDate, replaceSeats, serializeShowtime, showtimeQueryBuilder, ut
 import { movieInput, roomInput, screenInput } from '../validators/cinema.js'
 import { pageValidator } from '../validators/engagement.js'
 
-export async function requireAdmin({ auth, response }: HttpContext) {
-  response.header('Cache-Control', 'no-store')
-  if ((await auth.authenticate()).role !== 'admin') {
-    throw new ApiError(403, 'FORBIDDEN', 'Only an administrator can manage the cinema.')
-  }
-}
-
 function notFound() {
   return new ApiError(404, 'NOT_FOUND', 'That item was not found.')
 }
@@ -65,8 +58,7 @@ async function replaceGenres(trx: TransactionClientContract, movieId: number, id
 }
 
 export default class AdminController {
-  async summary(ctx: HttpContext) {
-    await requireAdmin(ctx)
+  async summary() {
     const tables = ['movies', 'events', 'showtimes', 'rooms', 'reservations'] as const
     const totals = await Promise.all(tables.map(async (table) =>
       Number((await db.from(table).count('* as total').first())?.total ?? 0)))
@@ -74,7 +66,6 @@ export default class AdminController {
   }
 
   async movies(ctx: HttpContext) {
-    await requireAdmin(ctx)
     const { page = 1, perPage = 20 } = await pageValidator.validate(ctx.request.qs())
     const result = await db.from('movies').orderBy('title').orderBy('id').paginate(page, perPage)
     const rows = result.all() as MovieRow[]
@@ -90,7 +81,6 @@ export default class AdminController {
   async updateMovie(ctx: HttpContext) { return this.saveMovie(ctx, Number(ctx.params.id)) }
 
   private async saveMovie(ctx: HttpContext, id?: number) {
-    await requireAdmin(ctx)
     const input = await movieInput.validate(ctx.request.body())
     const releaseDay = input.releaseDate ? calendarDate(input.releaseDate) : null
     if (releaseDay && input.releaseYear != null && input.releaseYear !== releaseDay.year) {
@@ -128,7 +118,6 @@ export default class AdminController {
   }
 
   async deleteMovie(ctx: HttpContext) {
-    await requireAdmin(ctx)
     const id = Number(ctx.params.id)
     await db.transaction(async (trx) => {
       if (!await trx.from('movies').where('id', id).forUpdate().first()) throw notFound()
@@ -142,7 +131,6 @@ export default class AdminController {
   }
 
   async rooms(ctx: HttpContext) {
-    await requireAdmin(ctx)
     const { page = 1, perPage = 20 } = await pageValidator.validate(ctx.request.qs())
     const result = await db.from('rooms').orderBy('name').orderBy('id').paginate(page, perPage)
     return { data: result.all().map(serializeRoom), meta: { page, perPage, total: Number(result.total) } }
@@ -152,7 +140,6 @@ export default class AdminController {
   async updateRoom(ctx: HttpContext) { return this.saveRoom(ctx, Number(ctx.params.id)) }
 
   private async saveRoom(ctx: HttpContext, id?: number) {
-    await requireAdmin(ctx)
     const input = await roomInput.validate(ctx.request.body())
     const roomId = await db.transaction(async (trx) => {
       const existing = id === undefined ? null : await trx.from('rooms').where('id', id).forUpdate().first()
@@ -185,7 +172,6 @@ export default class AdminController {
   }
 
   async deleteRoom(ctx: HttpContext) {
-    await requireAdmin(ctx)
     const id = Number(ctx.params.id)
     await db.transaction(async (trx) => {
       if (!await trx.from('rooms').where('id', id).forUpdate().first()) throw notFound()
@@ -198,7 +184,6 @@ export default class AdminController {
   }
 
   async showtimes(ctx: HttpContext) {
-    await requireAdmin(ctx)
     const { page = 1, perPage = 20 } = await pageValidator.validate(ctx.request.qs())
     const result = await showtimeQueryBuilder().orderBy('s.starts_at', 'desc').orderBy('s.id', 'desc')
       .paginate(page, perPage)
@@ -209,7 +194,6 @@ export default class AdminController {
   async updateShowtime(ctx: HttpContext) { return this.saveShowtime(ctx, Number(ctx.params.id)) }
 
   private async saveShowtime(ctx: HttpContext, id?: number) {
-    await requireAdmin(ctx)
     const input = await screenInput.validate(ctx.request.body())
     const showtimeId = await db.transaction(async (trx) => {
       const existing = id === undefined ? null : await trx.from('showtimes').where('id', id).forUpdate().first()
@@ -242,7 +226,6 @@ export default class AdminController {
   }
 
   async deleteShowtime(ctx: HttpContext) {
-    await requireAdmin(ctx)
     const id = Number(ctx.params.id)
     await db.transaction(async (trx) => {
       if (!await trx.from('showtimes').where('id', id).forUpdate().first()) throw notFound()
