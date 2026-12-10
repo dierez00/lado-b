@@ -15,7 +15,7 @@ labeled sample data. Never enter real payment information.
 | --- | --- |
 | Home | Check service status, open the event program, jump to Movies, ON AIR or Profile |
 | Movies | Switch between **Now Showing**, **Upcoming** and **Archive** |
-| ON AIR | Listen live to a station's internet stream, or read and play its scripted introduction |
+| ON AIR | Listen live to a station's internet stream, read its scripted program and play an introduction when audio is available |
 | For You | See recommendations ranked for your account |
 | Profile | Sign in, edit your profile, open Favorites and Reservations |
 
@@ -31,7 +31,7 @@ and licenses.
 | Read details | Tap a film: synopsis, classification, runtime, trailer link, countdown, reviews |
 | Check showtimes | On a film, **View showtimes**; filter by cinema and date |
 | Browse events | **Home**, then the event program; tap one for details |
-| Listen to ON AIR | **ON AIR**, pick a station, **Listen live**; drag the needle on the tuner, tap a station marker, use the previous and next buttons or swipe the station panel to change station (it wraps around, and it retunes if the radio is on); use the mini player or notification to change station or stop. **Play introduction** plays a scripted station ID (it stops the stream) |
+| Listen to ON AIR | **ON AIR**, pick a station, **Listen live**; drag the needle on the tuner, tap a station marker, use the previous and next buttons or swipe the station panel to change station (it wraps around, and it retunes if the radio is on); use the mini player or notification to change station or stop. **Play introduction** is shown only when a segment has supported audio; playing it stops the stream. Current real-catalog program entries without audio show a transcript instead. |
 
 Saving a film or writing a review as a guest asks you to sign in, then
 continues the action.
@@ -48,7 +48,7 @@ continues the action.
 | Book seats | **View showtimes**, open a screening, tap seats (map or **Seat list**), **Confirm simulated reservation** |
 | Find a booking | **Profile**, **Reservations** |
 | Read notifications | Bell icon; opening an item marks it read and opens its film or event |
-| Get recommendations | **For You**; each pick shows why it matched. With no signals you see **Popular picks** |
+| Get recommendations | **For You**; personalized picks can show why they matched. With no signals you see **Popular picks**, which need not have a matching reason |
 | Narrow by station | In ON AIR, **Recommendations from this station** |
 
 If someone else takes a seat first, the app refreshes availability and keeps

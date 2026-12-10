@@ -31,7 +31,7 @@ commit is not proof of a merged PR or review.
 | `dierez00` | `origin/main`, `d6c102f`, `bfcc083`, `5975402` | CI seeding, catalog fix, radio tuner | Historical CI run in [checklist](release-checklist.md); PR/review pending verification |
 | `crisvargas25` | `origin/feat/backend-hardening`, `44d9226`, `e65745b`, `0d64798` | Auth middleware, dependencies and catalog changes on that branch | Not on baseline main; PR/review pending verification |
 | `DanielVg676` | `origin/feat/hybrid-search-ui`, `b0a5c33`, `11eb815` | Hybrid search UI and import-error coverage on that branch | Not on baseline main; PR/review pending verification |
-| `NataliaNiebla` | `docs/natalia-design-documentation` | Local documentation work; record actual commits below after creation | Local only; publication, PR, review and CI pending |
+| `NataliaNiebla` | `docs/natalia-design-documentation`: `0a43f8e`, `913f303`, `90a3a8b`, `9299ec4`, `febacd7` | Local identity, ERD, manual, traceability and demo documentation | Local only; publication, PR, review and CI pending |
 
 No earlier commit by Natalia was found in the fetched refs. This does not rule
 out contributions in Figma, local work or other systems; add those only with
@@ -49,3 +49,16 @@ Before submission add actual PR URLs, reviewers, CI run URLs and the precise
 contribution of each member after they exist. Do not put credentials or private
 URLs in this file. One reviewer must be a different team member, and required
 CI must pass before merge according to the team's working agreement.
+
+## Pre-PR checks still required
+
+- Backend: `npm run typecheck`, `npm test` and `npm run build` with the
+  project's pinned Node version and an explicitly isolated test database.
+  Never point tests, migrations or seeds at production.
+- Frontend: `dart format --output=none --set-exit-if-changed lib test tool`,
+  `flutter analyze` and `flutter test` with the project's pinned Flutter and
+  dependencies. A prior format-only run reported no changes but warned that
+  dependencies were missing; it is not a substitute for the full checks.
+- Review the final diff and secrets, confirm Figma navigation and real-device
+  evidence, publish only with Natalia's approval, then obtain another member's
+  review and a green hosted CI run before any merge.
