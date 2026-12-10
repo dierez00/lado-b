@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/lado_b_theme.dart';
+import '../../shared/state_message.dart';
 import 'discovery_repository.dart';
 import 'fm_tuner.dart';
 import 'live_radio.dart';
@@ -39,6 +40,7 @@ class _OnAirViewState extends State<OnAirView> with WidgetsBindingObserver {
   RadioStation? _station;
   bool _loading = true;
   bool _failed = false;
+  Object? _failure;
 
   @override
   void initState() {
@@ -96,8 +98,13 @@ class _OnAirViewState extends State<OnAirView> with WidgetsBindingObserver {
           list.where((item) => item.id == playing).firstOrNull ??
           list.firstOrNull;
       if (initial != null) _show(initial);
-    } catch (_) {
-      if (mounted) setState(() => _failed = true);
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _failed = true;
+          _failure = error;
+        });
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -164,7 +171,11 @@ class _OnAirViewState extends State<OnAirView> with WidgetsBindingObserver {
         if (_loading)
           const LinearProgressIndicator(semanticsLabel: 'Loading stations')
         else if (_failed)
-          _DiscoveryRetry('Could not load the stations.', _load)
+          StateMessage.error(
+            message: 'Could not load the stations.',
+            error: _failure,
+            retry: _load,
+          )
         else if (station == null)
           const Text('There are no stations to tune to yet.')
         else ...[
@@ -232,9 +243,10 @@ class _OnAirViewState extends State<OnAirView> with WidgetsBindingObserver {
                 );
               }
               if (snapshot.hasError) {
-                return _DiscoveryRetry(
-                  'Could not load the station program.',
-                  () => _tune(station),
+                return StateMessage.error(
+                  message: 'Could not load the station program.',
+                  error: snapshot.error,
+                  retry: () => _tune(station),
                 );
               }
               final items = snapshot.data ?? const <RadioSegment>[];
@@ -554,20 +566,5 @@ class _ProgramCard extends StatelessWidget {
         ],
       ),
     ),
-  );
-}
-
-class _DiscoveryRetry extends StatelessWidget {
-  const _DiscoveryRetry(this.message, this.retry);
-  final String message;
-  final VoidCallback retry;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(message),
-      TextButton(onPressed: retry, child: const Text('Try again')),
-    ],
   );
 }

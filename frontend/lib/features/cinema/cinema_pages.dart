@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/network/api_client.dart';
 import '../../core/theme/lado_b_theme.dart';
+import '../../shared/state_message.dart';
 import '../accounts/profile_view.dart';
 import '../accounts/session_controller.dart';
 import 'cinema_repository.dart';
@@ -34,6 +35,7 @@ class _ShowtimesPageState extends State<ShowtimesPage> {
   bool _more = false;
   int _page = 1;
   bool _paging = false;
+  Object? _moreError;
   int _revision = 0;
 
   @override
@@ -66,10 +68,23 @@ class _ShowtimesPageState extends State<ShowtimesPage> {
   }
 
   void _reload() {
+    _moreError = null;
     _more = false;
     _page = 1;
     _list = _screenings();
   }
+
+  // A failed page keeps the screenings already loaded and offers a retry.
+  void _loadMore(List<Showtime> items) => setState(() {
+    _paging = true;
+    _moreError = null;
+    _list = _screenings(page: _page + 1, previous: items)
+        .catchError((Object error) {
+          _moreError = error;
+          return items;
+        })
+        .whenComplete(() => _paging = false);
+  });
 
   Future<void> _chooseDay() async {
     final now = DateTime.now();
@@ -97,15 +112,7 @@ class _ShowtimesPageState extends State<ShowtimesPage> {
       FutureBuilder(
         future: _cinemas,
         builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return TextButton(
-              onPressed: () => setState(() {
-                _cinemas = widget.repository.cinemas();
-              }),
-              child: const Text('Retry cinema list'),
-            );
-          }
-          return DropdownButtonFormField<int>(
+          final dropdown = DropdownButtonFormField<int>(
             initialValue: _cinema,
             isExpanded: true,
             decoration: const InputDecoration(labelText: 'Cinema'),
@@ -123,6 +130,19 @@ class _ShowtimesPageState extends State<ShowtimesPage> {
                     _cinema = value;
                     _reload();
                   }),
+          );
+          if (!snapshot.hasError) return dropdown;
+          return Column(
+            children: [
+              StateMessage.error(
+                message: 'Could not load the cinema list.',
+                error: snapshot.error,
+                retry: () => setState(() {
+                  _cinemas = widget.repository.cinemas();
+                }),
+              ),
+              dropdown,
+            ],
           );
         },
       ),
@@ -151,13 +171,12 @@ class _ShowtimesPageState extends State<ShowtimesPage> {
         future: _list,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const LinearProgressIndicator(
-              semanticsLabel: 'Loading screenings',
-            );
+            return const StateMessage.loading('Loading screenings');
           }
           if (snapshot.hasError) {
-            return _Retry(
-              label: 'Could not load screenings.',
+            return StateMessage.error(
+              message: 'Could not load screenings.',
+              error: snapshot.error,
               retry: () => setState(_reload),
             );
           }
@@ -188,15 +207,15 @@ class _ShowtimesPageState extends State<ShowtimesPage> {
                     ),
                   ),
                 ),
-              if (_more)
+              if (_moreError != null)
+                StateMessage.error(
+                  message: 'Could not load more screenings.',
+                  error: _moreError,
+                  retry: () => _loadMore(items),
+                )
+              else if (_more)
                 TextButton(
-                  onPressed: () => setState(() {
-                    _paging = true;
-                    _list = _screenings(
-                      page: _page + 1,
-                      previous: items,
-                    ).whenComplete(() => _paging = false);
-                  }),
+                  onPressed: () => _loadMore(items),
                   child: const Text('More screenings'),
                 ),
             ],
@@ -420,7 +439,10 @@ class _BookingPageState extends State<BookingPage> {
         if (_loading)
           const LinearProgressIndicator(semanticsLabel: 'Refreshing seats'),
         if (_failed)
-          _Retry(label: 'Seat availability is unavailable.', retry: _refresh),
+          StateMessage.error(
+            message: 'Seat availability is unavailable.',
+            retry: _refresh,
+          ),
         if (!_loading && !_failed) ...[
           SwitchListTile(
             value: _listMode,
@@ -667,8 +689,9 @@ class _ReservationsPageState extends State<ReservationsPage> {
                 );
               }
               if (snapshot.hasError) {
-                return _Retry(
-                  label: 'Could not load reservations.',
+                return StateMessage.error(
+                  message: 'Could not load reservations.',
+                  error: snapshot.error,
                   retry: () => setState(() {
                     _items = _fetch();
                   }),
@@ -749,17 +772,5 @@ class _CinemaFrame extends StatelessWidget {
         ),
       ),
     ),
-  );
-}
-
-class _Retry extends StatelessWidget {
-  const _Retry({required this.label, required this.retry});
-  final String label;
-  final VoidCallback retry;
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-    title: Text(label),
-    trailing: TextButton(onPressed: retry, child: const Text('Try again')),
   );
 }

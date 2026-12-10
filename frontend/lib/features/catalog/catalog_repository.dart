@@ -61,6 +61,32 @@ class Movie {
   final String source;
 }
 
+/// A TMDB film found by the hybrid search. [id] is null until it is imported.
+class MovieSuggestion {
+  const MovieSuggestion({
+    required this.id,
+    required this.tmdbId,
+    required this.title,
+    required this.releaseYear,
+    required this.posterUrl,
+  });
+
+  factory MovieSuggestion.fromJson(Map<String, dynamic> json) =>
+      MovieSuggestion(
+        id: json['id'] as int?,
+        tmdbId: json['tmdbId'] as int,
+        title: json['title'] as String,
+        releaseYear: json['releaseYear'] as int?,
+        posterUrl: json['posterUrl'] as String?,
+      );
+
+  final int? id;
+  final int tmdbId;
+  final String title;
+  final int? releaseYear;
+  final String? posterUrl;
+}
+
 enum CatalogShelf {
   archive('/movies/search', 'Archive'),
   upcoming('/movies/upcoming', 'Upcoming'),
@@ -71,7 +97,11 @@ enum CatalogShelf {
   final String label;
 }
 
-typedef CatalogPage = ({List<Movie> movies, int total});
+typedef CatalogPage = ({
+  List<Movie> movies,
+  int total,
+  List<MovieSuggestion> suggestions,
+});
 
 class CatalogRepository {
   const CatalogRepository(this._api);
@@ -103,7 +133,15 @@ class CatalogRepository {
         .map((entry) => Movie.fromJson(entry as Map<String, dynamic>))
         .toList();
     final meta = response['meta'] as Map<String, dynamic>;
-    return (movies: movies, total: meta['total'] as int);
+    // Absent on servers without the hybrid search: no suggestions.
+    final suggestions = (response['suggestions'] as List<dynamic>? ?? const [])
+        .map((entry) => MovieSuggestion.fromJson(entry as Map<String, dynamic>))
+        .toList();
+    return (
+      movies: movies,
+      total: meta['total'] as int,
+      suggestions: suggestions,
+    );
   }
 
   Future<List<Genre>> genres() async {
@@ -115,6 +153,16 @@ class CatalogRepository {
 
   Future<Movie> movie(int id) async {
     final response = await _api.request('GET', '/movies/$id');
+    return Movie.fromJson(response['data'] as Map<String, dynamic>);
+  }
+
+  /// Stores a TMDB film locally and returns it with its local id.
+  Future<Movie> importMovie(int tmdbId) async {
+    final response = await _api.request(
+      'POST',
+      '/movies/import',
+      body: {'tmdbId': tmdbId},
+    );
     return Movie.fromJson(response['data'] as Map<String, dynamic>);
   }
 }
